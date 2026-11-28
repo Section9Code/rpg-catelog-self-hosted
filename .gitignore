@@ -7,3 +7,4 @@ import/*
 !import/.gitkeep
 coverage/
 *.log
+library-local/

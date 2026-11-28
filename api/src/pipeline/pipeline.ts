@@ -8,7 +8,7 @@ import type { FileStore } from '../lib/files.js';
 import { HttpError } from '../lib/http-error.js';
 import { normalizeModuleInput, pickModuleInput, validateModuleData } from '../lib/module-validator.js';
 import { readPdfFacts, renderCover } from '../lib/pdf.js';
-import type { ApiImportJob, ImportJobDoc, LibraryItemDoc } from '../models/library.model.js';
+import type { ApiImportJob, ImportJobDoc, ItemLocation, LibraryItemDoc } from '../models/library.model.js';
 import type { SystemFamily } from '../models/module.model.js';
 import { toApiJob, type LibraryRepository } from '../services/library-repository.js';
 import type { ModuleRepository } from '../services/module-repository.js';
@@ -26,6 +26,39 @@ export const CONVERTIBLE_TYPES: Record<string, string> = {
   pdf: 'application/pdf',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 };
+
+/** Image types, which are cataloged as maps with their own thumbnail. */
+export const IMAGE_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+};
+
+/** Other types the reader can show or offer, by extension. */
+const OTHER_TYPES: Record<string, string> = {
+  zip: 'application/zip',
+  txt: 'text/plain',
+  md: 'text/markdown',
+  json: 'application/json',
+};
+
+/**
+ * Says how the pipeline treats a file, from its extension.
+ */
+export function fileKind(fileName: string): 'convertible' | 'image' | 'other' {
+  const ext = path.extname(fileName).slice(1).toLowerCase();
+  if (CONVERTIBLE_TYPES[ext]) return 'convertible';
+  if (IMAGE_TYPES[ext]) return 'image';
+  return 'other';
+}
+
+/**
+ * Returns the media type for an extension, or application/octet-stream.
+ */
+export function mimeTypeOf(ext: string): string {
+  return CONVERTIBLE_TYPES[ext] ?? IMAGE_TYPES[ext] ?? OTHER_TYPES[ext] ?? 'application/octet-stream';
+}
 
 /** Largest total markdown sent in one batch, well under both providers' 200 MB limits. */
 const MAX_BATCH_CHARS = 150_000_000;
@@ -78,39 +111,91 @@ export class Pipeline {
 
   /**
    * Adds an uploaded file to the library and queues it for conversion.
-   * A file whose SHA-256 is already in the library is not processed again.
+   * Only PDF and DOCX files are accepted here. A file whose SHA-256 is already in the library is not processed again.
    */
   async addUpload(tempPath: string, fileName: string): Promise<UploadOutcome> {
-    const ext = path.extname(fileName).slice(1).toLowerCase();
-    const mimeType = CONVERTIBLE_TYPES[ext];
-    if (!mimeType) {
+    if (fileKind(fileName) !== 'convertible') {
       await rm(tempPath, { force: true });
       throw new HttpError(400, `"${fileName}" is not a PDF or DOCX file`);
     }
+    const result = await this.ingestFile(tempPath, fileName, null);
+    return {
+      file_name: fileName,
+      library_item_id: result.item._id,
+      duplicate: result.outcome === 'linked',
+      ...(result.job ? { job: toApiJob(result.job) } : {}),
+    };
+  }
+
+  /**
+   * Adds any file to the library: PDF and DOCX get an import job, images become map items with
+   * their own thumbnail as the cover, and anything else is cataloged as other.
+   * A file already in the library (same SHA-256) only gains the new location.
+   */
+  async ingestFile(
+    tempPath: string,
+    fileName: string,
+    location: ItemLocation | null,
+  ): Promise<{ item: LibraryItemDoc; job?: ImportJobDoc; outcome: 'added' | 'linked' }> {
     const { library, files } = this.deps;
+    const ext = path.extname(fileName).slice(1).toLowerCase();
     const stored = await files.storeLibraryFile(tempPath, ext);
     const existing = await library.findItemByHash(stored.sha256);
     if (existing) {
-      const jobs = await library.jobs.find({ library_item_id: existing._id }).sort({ created_at: -1 }).limit(1).toArray();
-      return {
-        file_name: fileName,
-        library_item_id: existing._id,
-        duplicate: true,
-        ...(jobs[0] ? { job: toApiJob(jobs[0]) } : {}),
-      };
+      if (location) await library.putLocation(existing._id, location);
+      const [job] = await library.jobs.find({ library_item_id: existing._id }).sort({ created_at: -1 }).limit(1).toArray();
+      return { item: existing, ...(job ? { job } : {}), outcome: 'linked' };
     }
+    const kind = fileKind(fileName);
     const item = await library.createItem({
       title: titleFromFileName(fileName) || fileName,
-      kind: 'adventure_module',
+      kind: kind === 'image' ? 'map' : kind === 'convertible' ? 'adventure_module' : 'other',
       file_name: fileName,
-      mime_type: mimeType,
+      mime_type: mimeTypeOf(ext),
       size_bytes: stored.size,
       sha256: stored.sha256,
+      md5: stored.md5,
       file_path: stored.path,
+      locations: location ? [location] : [],
+      field_sources: kind === 'convertible' ? {} : { kind: 'pdf' },
     });
+    if (kind === 'image') {
+      try {
+        const cover = await files.saveItemCover(item._id, await files.readLibraryFile(stored.path));
+        await library.updateItem(item._id, cover);
+      } catch (err) {
+        this.log(`no thumbnail for ${fileName}: ${(err as Error).message}`);
+      }
+    }
+    if (kind !== 'convertible') {
+      this.log(`cataloged ${fileName} as ${kind === 'image' ? 'a map' : 'other'}`);
+      return { item, outcome: 'added' };
+    }
     const job = await library.createJob(fileName, item._id);
     this.log(`queued ${fileName} as job ${job._id}`);
-    return { file_name: fileName, library_item_id: item._id, duplicate: false, job: toApiJob(job) };
+    return { item, job, outcome: 'added' };
+  }
+
+  /**
+   * Replaces an item's file with a changed version from its source and runs it through the
+   * pipeline again. The module and every hand edited field are kept.
+   */
+  async replaceItemFile(item: LibraryItemDoc, tempPath: string, location: ItemLocation): Promise<ImportJobDoc | null> {
+    const { library, files } = this.deps;
+    const ext = path.extname(location.name).slice(1).toLowerCase();
+    const stored = await files.storeLibraryFile(tempPath, ext);
+    await library.items.updateOne(
+      { _id: item._id },
+      {
+        $set: { sha256: stored.sha256, md5: stored.md5, size_bytes: stored.size, file_path: stored.path, file_name: location.name, updated_at: new Date() },
+        $unset: { source_markdown: '', pdf_title: '' },
+      },
+    );
+    await library.putLocation(item._id, location);
+    if (fileKind(location.name) !== 'convertible') return null;
+    const job = await library.createJob(location.name, item._id);
+    this.log(`${location.name} changed at its source; queued again as job ${job._id}`);
+    return job;
   }
 
   /**
@@ -195,47 +280,106 @@ export class Pipeline {
         { minConfidence: config.quickMinConfidence, moduleMinProbability: config.moduleMinProbability },
       );
       const fields = record.fields;
-      await library.updateItem(item._id, {
-        title: String(fields['module_name']),
-        kind: record.kind,
+      const locked = new Set(item.edited_fields ?? []);
+      const update: Partial<LibraryItemDoc> = {
+        quick_fields: fields,
+        field_sources: { ...record.sources, ...(item.field_sources ?? {}) },
         kind_uncertain: record.kindUncertain,
         ...(record.kindProbability !== undefined ? { kind_probability: record.kindProbability } : {}),
-        ...(fields['system_family'] ? { system_family: fields['system_family'] as SystemFamily } : {}),
-        ...(fields['system'] ? { system: String(fields['system']) } : {}),
-        publisher: String(fields['publisher']),
-        author: String(fields['author']),
-        field_sources: record.sources,
-      });
+      };
+      const setUnlessLocked = <K extends keyof LibraryItemDoc>(key: K, value: LibraryItemDoc[K] | undefined): void => {
+        if (value !== undefined && !locked.has(key as string)) update[key] = value;
+      };
+      setUnlessLocked('title', String(fields['module_name']));
+      setUnlessLocked('kind', record.kind);
+      setUnlessLocked('system_family', fields['system_family'] as SystemFamily | undefined);
+      setUnlessLocked('system', fields['system'] as string | undefined);
+      setUnlessLocked('publisher', String(fields['publisher']));
+      setUnlessLocked('author', String(fields['author']));
+      await library.updateItem(item._id, update);
+      const updated = { ...item, ...update } as LibraryItemDoc;
 
-      if (record.kind !== 'adventure_module') {
-        await library.updateJob(job._id, { status: 'done', quick_usage: record.usage });
-        this.log(`${item.file_name} is a ${record.kind}; cataloged without extraction`);
+      if (updated.kind !== 'adventure_module' || updated.kind_uncertain) {
+        await library.updateJob(job._id, {
+          status: 'done',
+          quick_usage: record.usage,
+          note: updated.kind_uncertain ? 'Type unsure: use Treat as module if it is one' : `Cataloged as ${updated.kind}`,
+        });
+        this.log(`${item.file_name} is a ${updated.kind}${updated.kind_uncertain ? ' (unsure)' : ''}; cataloged without extraction`);
         return;
       }
 
-      let moduleId = item.module_id;
-      if (!moduleId) {
-        const input = pickModuleInput(normalizeModuleInput({ ...fields, active: true }));
-        const created = await modules.create(
-          input,
-          {
-            library_item_id: item._id,
-            fill_status: 'quick',
-            field_sources: record.sources,
-            ...(item.cover_image ? { cover_image: item.cover_image } : {}),
-            ...(item.cover_image_thumb ? { cover_image_thumb: item.cover_image_thumb } : {}),
-          },
-          true,
-        );
-        moduleId = created.id;
-        await library.updateItem(item._id, { module_id: moduleId });
+      if (!item.module_id && !item.duplicate_checked) {
+        const twin = await library.findLikelyDuplicate(updated);
+        if (twin) {
+          await library.updateItem(item._id, { possible_duplicate_of: twin._id });
+          await library.updateJob(job._id, { status: 'done', quick_usage: record.usage, note: 'Possible duplicate: Merge or Keep both' });
+          this.log(`${item.file_name} looks like a duplicate of ${twin.title}; held`);
+          return;
+        }
       }
-      await library.updateJob(job._id, { status: 'quick_filled', module_id: moduleId, quick_usage: record.usage });
-      this.log(`${item.file_name} is live as ${moduleId}`);
+
+      await library.updateJob(job._id, { quick_usage: record.usage });
+      await this.promoteToModule(item._id, job._id);
     } catch (err) {
       await library.failJob(job._id, 'converted', `First pass failed: ${(err as Error).message}`);
       this.log(`first pass failed for job ${job._id}: ${(err as Error).message}`);
     }
+  }
+
+  /**
+   * Makes a library item a live module (when it is not one yet) from its first pass fields,
+   * and puts its job in the queue for full extraction. Used after the first pass,
+   * and by Treat as module and Keep both. Returns the module id.
+   */
+  async promoteToModule(itemId: string, jobId?: string): Promise<string> {
+    const { library, modules } = this.deps;
+    const item = await library.getItem(itemId);
+    if (!item) throw new HttpError(404, 'Library item not found');
+    if (!item.source_markdown) throw new HttpError(409, 'This file has no text yet, so it cannot be a module');
+    let moduleId = item.module_id;
+    if (!moduleId) {
+      const fields: Record<string, unknown> = {
+        ...(item.quick_fields ?? {}),
+        module_name: item.title,
+        ...(item.publisher ? { publisher: item.publisher } : {}),
+        ...(item.author ? { author: item.author } : {}),
+        ...(item.system ? { system: item.system } : {}),
+        ...(item.system_family ? { system_family: item.system_family } : {}),
+        ...(item.page_count ? { page_count: item.page_count } : {}),
+      };
+      const input = pickModuleInput(normalizeModuleInput({ ...fields, active: true }));
+      const sources = Object.fromEntries(
+        Object.entries(item.field_sources ?? {}).filter(([key]) => key !== 'kind'),
+      );
+      const created = await modules.create(
+        input,
+        {
+          library_item_id: item._id,
+          fill_status: 'quick',
+          field_sources: sources,
+          ...(item.cover_image ? { cover_image: item.cover_image } : {}),
+          ...(item.cover_image_thumb ? { cover_image_thumb: item.cover_image_thumb } : {}),
+        },
+        true,
+      );
+      moduleId = created.id;
+      await library.updateItem(item._id, { module_id: moduleId, kind: 'adventure_module', kind_uncertain: false });
+    }
+    const job = jobId
+      ? await library.getJob(jobId)
+      : (await library.jobs.find({ library_item_id: item._id }).sort({ created_at: -1 }).limit(1).toArray())[0];
+    if (job) {
+      await library.jobs.updateOne(
+        { _id: job._id },
+        { $set: { status: 'quick_filled', module_id: moduleId, updated_at: new Date() }, $unset: { note: '', error: '', failed_at: '' } },
+      );
+    } else {
+      const created = await library.createJob(item.file_name, item._id);
+      await library.updateJob(created._id, { status: 'quick_filled', module_id: moduleId });
+    }
+    this.log(`${item.file_name} is live as ${moduleId}`);
+    return moduleId;
   }
 
   /**
@@ -446,6 +590,75 @@ export class Pipeline {
     }
     await library.updateJob(job._id, { ...usageFields, status: 'done' });
     this.log(`merged extraction into ${job.module_id}`);
+  }
+
+  /**
+   * Makes an item a module on the admin's word, for a file the first pass did not see as one.
+   * The kind is then locked, so a later first pass does not change it back.
+   */
+  async treatAsModule(itemId: string): Promise<string> {
+    const { library } = this.deps;
+    const item = await library.getItem(itemId);
+    if (!item) throw new HttpError(404, 'Library item not found');
+    if (item.merged_into) throw new HttpError(409, 'This item was merged into another one');
+    const edited = new Set(item.edited_fields ?? []);
+    edited.add('kind');
+    await library.updateItem(item._id, {
+      kind: 'adventure_module',
+      kind_uncertain: false,
+      edited_fields: [...edited].sort(),
+      field_sources: { ...(item.field_sources ?? {}), kind: 'manual' },
+    });
+    return this.promoteToModule(item._id);
+  }
+
+  /**
+   * Clears a possible duplicate flag and lets the item carry on through the pipeline as its own book.
+   */
+  async keepBoth(itemId: string): Promise<LibraryItemDoc> {
+    const { library } = this.deps;
+    const item = await library.getItem(itemId);
+    if (!item) throw new HttpError(404, 'Library item not found');
+    await library.items.updateOne(
+      { _id: item._id },
+      { $set: { duplicate_checked: true, updated_at: new Date() }, $unset: { possible_duplicate_of: '' } },
+    );
+    if (item.possible_duplicate_of && item.kind === 'adventure_module' && !item.kind_uncertain && item.source_markdown) {
+      await this.promoteToModule(item._id);
+    }
+    return (await library.getItem(item._id)) ?? item;
+  }
+
+  /**
+   * Merges a duplicate into another item: its locations move over and it is hidden.
+   * A module on the duplicate moves too when the target has none; two modules must be resolved by hand first.
+   */
+  async merge(itemId: string, intoId: string): Promise<LibraryItemDoc> {
+    const { library, modules } = this.deps;
+    if (itemId === intoId) throw new HttpError(400, 'An item cannot be merged into itself');
+    const [item, target] = await Promise.all([library.getItem(itemId), library.getItem(intoId)]);
+    if (!item) throw new HttpError(404, 'Library item not found');
+    if (!target) throw new HttpError(404, 'The item to merge into was not found');
+    if (target.merged_into) throw new HttpError(409, 'The item to merge into was itself merged into another one');
+    if (item.module_id && target.module_id) {
+      throw new HttpError(409, 'Both items have a module. Delete the module you do not want, then merge');
+    }
+    for (const location of item.locations ?? []) await library.putLocation(target._id, location);
+    if (item.module_id) {
+      await modules.setLibraryItem(item.module_id, target._id);
+      await library.updateItem(target._id, { module_id: item.module_id, kind: 'adventure_module' });
+    }
+    await library.items.updateOne(
+      { _id: item._id },
+      { $set: { merged_into: target._id, locations: [], updated_at: new Date() }, $unset: { possible_duplicate_of: '', module_id: '' } },
+    );
+    await library.refreshMissing([target._id]);
+    await library.jobs.updateMany(
+      { library_item_id: item._id, status: { $in: ['uploaded', 'converted', 'quick_filled'] } },
+      { $set: { status: 'done', note: 'Merged into another item', updated_at: new Date() } },
+    );
+    this.log(`merged ${item.file_name} into ${target.file_name}`);
+    return (await library.getItem(target._id)) ?? target;
   }
 
   /**

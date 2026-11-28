@@ -31,7 +31,11 @@ export async function ensureIndexes(db: Db): Promise<void> {
     { key: { sha256: 1 }, name: 'sha256', unique: true },
     { key: { kind: 1, created_at: -1 }, name: 'kind_created' },
     { key: { module_id: 1 }, name: 'module_id', sparse: true },
+    { key: { md5: 1 }, name: 'md5', sparse: true },
+    { key: { 'locations.source_id': 1, 'locations.key': 1 }, name: 'location' },
+    { key: { title: 'text', source_markdown: 'text' }, name: 'text', weights: { title: 10, source_markdown: 1 }, default_language: 'english' },
   ]);
+  await db.collection('sources').createIndexes([{ key: { created_at: 1 }, name: 'created' }]);
   await db.collection<ImportJobDoc>('import_jobs').createIndexes([
     { key: { status: 1, created_at: 1 }, name: 'status_created' },
     { key: { created_at: -1 }, name: 'created' },

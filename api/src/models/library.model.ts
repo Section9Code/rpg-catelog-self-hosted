@@ -21,6 +21,23 @@ export const LIBRARY_KINDS: readonly LibraryKind[] = [
   'other',
 ];
 
+/** One place a file was found. A file in Drive and on the SFTP server has two locations. */
+export interface ItemLocation {
+  /** The source's id, or "upload" for a manual upload. */
+  source_id: string;
+  /** Stable key within the source: Drive file id, or path. */
+  key: string;
+  /** Folder path within the source, "" for its top folder. */
+  folder: string;
+  name: string;
+  size: number;
+  modified_time: string;
+  md5?: string;
+  seen_at: Date;
+  /** True when the last sync of the source no longer found the file. */
+  missing?: boolean;
+}
+
 /**
  * One unique file in the library, whatever its kind. A module points back to it with library_item_id.
  * The markdown is kept here for every text file, not only modules.
@@ -42,6 +59,19 @@ export interface LibraryItemDoc {
   mime_type: string;
   size_bytes: number;
   sha256: string;
+  md5?: string;
+  /** Every place this file was found. */
+  locations?: ItemLocation[];
+  /** True when every location is missing, so the item is hidden. Edits are kept in case it returns. */
+  missing?: boolean;
+  /** Another item that looks like the same book (title, system and page count match). */
+  possible_duplicate_of?: string;
+  /** Set when the admin chose Keep both, so the item is not flagged again. */
+  duplicate_checked?: boolean;
+  /** Set when this item was merged into another one; it is then hidden. */
+  merged_into?: string;
+  /** The first pass module fields, used when the item becomes a module later. */
+  quick_fields?: Record<string, unknown>;
   /** Path of the stored copy, relative to the data folder. */
   file_path: string;
   cover_image?: string;
@@ -93,6 +123,8 @@ export interface ImportJobDoc {
   /** Usage of the full extraction. */
   usage?: TokenUsage;
   error?: string;
+  /** Why a finished job did not go on to a module, such as a possible duplicate. */
+  note?: string;
   /** Status the job failed in, so a retry knows where to restart. */
   failed_at?: JobStatus;
   attempts: number;

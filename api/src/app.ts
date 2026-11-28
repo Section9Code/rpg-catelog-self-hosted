@@ -17,6 +17,10 @@ import { Pipeline } from './pipeline/pipeline.js';
 import { DoclingConverter, MupdfConverter } from './pipeline/converter.js';
 import { QuickPassClient } from './pipeline/quick-pass.js';
 import { createExtractor } from './extract/index.js';
+import { libraryRouter } from './routes/library.routes.js';
+import { sourcesRouter } from './routes/sources.routes.js';
+import { SourceRepository } from './services/source-repository.js';
+import { SourceSync } from './sources/sync.js';
 
 /** What the app is built from. Tests pass their own database and data folder. */
 export interface AppDeps {
@@ -26,6 +30,8 @@ export interface AppDeps {
   modules?: ModuleRepository;
   library?: LibraryRepository;
   pipeline?: Pipeline;
+  sources?: SourceRepository;
+  sync?: SourceSync;
 }
 
 /**
@@ -94,9 +100,13 @@ export function createApp(deps: AppDeps): Express {
     modules: deps.modules ?? new ModuleRepository(deps.db),
     library: deps.library ?? new LibraryRepository(deps.db),
   };
+  const pipeline = deps.pipeline ?? createPipeline(deps.config, base);
+  const sources = deps.sources ?? new SourceRepository(deps.db);
   const ctx: RouteContext = {
     ...base,
-    pipeline: deps.pipeline ?? createPipeline(deps.config, base),
+    pipeline,
+    sources,
+    sync: deps.sync ?? new SourceSync({ ...base, pipeline, sources, config: deps.config.pipeline }),
   };
 
   const app = express();
@@ -116,6 +126,8 @@ export function createApp(deps: AppDeps): Express {
   app.use('/api/modules', modulesRouter(ctx));
   app.use('/api/import', importRouter(ctx));
   app.use('/api/import', pipelineRouter(ctx));
+  app.use('/api/library', libraryRouter(ctx));
+  app.use('/api/sources', sourcesRouter(ctx));
   app.use('/api', metaRouter(ctx));
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found' });

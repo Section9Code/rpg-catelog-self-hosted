@@ -15,7 +15,8 @@ const ROLES = ['villain', 'ally', 'neutral', 'quest_giver', 'boss', 'minion', 'r
 const LOCATION_TYPES = [
   'dungeon', 'town', 'wilderness', 'building', 'cave', 'ruins', 'temple', 'castle', 'underground', 'planar', 'other',
 ];
-const SYSTEM_FAMILIES = ['D&D', 'OSR', 'Pathfinder', 'CoC', 'Sci-Fi', 'Universal', 'Other'];
+/** The system families a module may have. */
+export const SYSTEM_FAMILIES: readonly string[] = ['D&D', 'OSR', 'Pathfinder', 'CoC', 'Sci-Fi', 'Universal', 'Other'];
 
 /** Most characters of markdown sent to the model; well inside a 1M token context. */
 export const MAX_MARKDOWN_CHARS = 2_500_000;

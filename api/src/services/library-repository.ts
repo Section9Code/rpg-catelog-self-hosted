@@ -3,8 +3,35 @@ import type {
   ApiImportJob,
   ImportJobDoc,
   JobStatus,
+  ItemLocation,
   LibraryItemDoc,
+  LibraryKind,
 } from '../models/library.model.js';
+
+/** Filters for the library list. */
+export interface LibraryQuery {
+  kind?: LibraryKind;
+  system?: string;
+  source_id?: string;
+  /** Folder within the source; matches the folder and its subfolders. */
+  folder?: string;
+  /** Words to look for in the title and, when withText is true, the book's text. */
+  search?: string;
+  withText?: boolean;
+  /** Include items whose every location is missing, and merged ones. Admin only. */
+  includeHidden?: boolean;
+  /** Only items flagged as a possible duplicate. */
+  duplicates?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+/**
+ * Escapes text for use inside a regular expression.
+ */
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 /** A library item as the API returns it, without its (large) markdown. */
 export type ApiLibraryItem = Omit<LibraryItemDoc, '_id' | 'source_markdown'> & { id: string };
@@ -182,5 +209,170 @@ export class LibraryRepository {
   async openBatchIds(): Promise<string[]> {
     const ids = await this.jobs.distinct('batch_id', { status: 'extracting', mode: 'batch' });
     return ids.filter((id): id is string => typeof id === 'string' && id !== '');
+  }
+
+  /**
+   * Adds a location to an item, or replaces the one with the same source and key.
+   * The item is no longer missing afterwards.
+   */
+  async putLocation(itemId: string, location: ItemLocation): Promise<void> {
+    const loc = { ...location, missing: false };
+    const replaced = await this.items.updateOne(
+      { _id: itemId, locations: { $elemMatch: { source_id: loc.source_id, key: loc.key } } },
+      { $set: { 'locations.$': loc, missing: false, updated_at: this.now() } },
+    );
+    if (replaced.matchedCount === 0) {
+      await this.items.updateOne(
+        { _id: itemId },
+        { $push: { locations: loc }, $set: { missing: false, updated_at: this.now() } },
+      );
+    }
+  }
+
+  /**
+   * Removes one location from an item, for a file that now holds different content.
+   * An item left with only missing locations, or none from a source, keeps its other locations.
+   */
+  async removeLocation(itemId: string, sourceId: string, key: string): Promise<void> {
+    await this.items.updateOne(
+      { _id: itemId },
+      { $pull: { locations: { source_id: sourceId, key } }, $set: { updated_at: this.now() } },
+    );
+    await this.refreshMissing([itemId]);
+  }
+
+  /**
+   * Finds the item that holds the file at this key in a source.
+   */
+  async findItemByLocation(sourceId: string, key: string): Promise<LibraryItemDoc | null> {
+    return this.items.findOne({ locations: { $elemMatch: { source_id: sourceId, key } } });
+  }
+
+  /**
+   * Finds an item whose stored copy has this MD5, which Drive reports without a download.
+   */
+  async findItemByMd5(md5: string): Promise<LibraryItemDoc | null> {
+    return this.items.findOne({ md5 });
+  }
+
+  /**
+   * Marks every location of a source not seen since runStart as missing, then recomputes
+   * which items are missing everywhere. Returns how many locations went missing.
+   */
+  async markUnseenMissing(sourceId: string, runStart: Date): Promise<number> {
+    const affected = await this.items
+      .find(
+        { locations: { $elemMatch: { source_id: sourceId, seen_at: { $lt: runStart }, missing: { $ne: true } } } },
+        { projection: { _id: 1, locations: 1 } },
+      )
+      .toArray();
+    let count = 0;
+    for (const item of affected) {
+      count += (item.locations ?? []).filter((l) => l.source_id === sourceId && l.seen_at < runStart && !l.missing).length;
+    }
+    if (affected.length === 0) return 0;
+    await this.items.updateMany(
+      { _id: { $in: affected.map((i) => i._id) } },
+      { $set: { 'locations.$[gone].missing': true, updated_at: this.now() } },
+      { arrayFilters: [{ 'gone.source_id': sourceId, 'gone.seen_at': { $lt: runStart } }] },
+    );
+    await this.refreshMissing(affected.map((i) => i._id));
+    return count;
+  }
+
+  /**
+   * Sets each item's missing flag: true when it has locations and every one is missing.
+   * Items without locations (manual uploads before sources existed) are never missing.
+   */
+  async refreshMissing(ids: string[]): Promise<void> {
+    for (const item of await this.items.find({ _id: { $in: ids } }, { projection: { locations: 1, missing: 1 } }).toArray()) {
+      const locs = item.locations ?? [];
+      const missing = locs.length > 0 && locs.every((l) => l.missing);
+      if (missing !== Boolean(item.missing)) {
+        await this.items.updateOne({ _id: item._id }, { $set: { missing, updated_at: this.now() } });
+      }
+    }
+  }
+
+  /**
+   * Removes a source's locations from every item, when the source is deleted.
+   * Items left with no location stay in the library.
+   */
+  async dropSourceLocations(sourceId: string): Promise<void> {
+    const ids = (await this.items.find({ 'locations.source_id': sourceId }, { projection: { _id: 1 } }).toArray()).map((i) => i._id);
+    if (ids.length === 0) return;
+    await this.items.updateMany({ _id: { $in: ids } }, { $pull: { locations: { source_id: sourceId } } });
+    await this.refreshMissing(ids);
+  }
+
+  /**
+   * Finds another item that is probably the same book in a different file: the same title
+   * (ignoring case), the same page count, and the same system when both have one.
+   */
+  async findLikelyDuplicate(item: LibraryItemDoc): Promise<LibraryItemDoc | null> {
+    if (!item.title || !item.page_count) return null;
+    const filter: Filter<LibraryItemDoc> = {
+      _id: { $ne: item._id },
+      title: { $regex: `^${escapeRegex(item.title.trim())}$`, $options: 'i' },
+      page_count: item.page_count,
+      merged_into: { $exists: false },
+    };
+    if (item.system) filter.$or = [{ system: item.system }, { system: { $exists: false } }, { system: '' }];
+    return this.items.findOne(filter, { sort: { created_at: 1 } });
+  }
+
+  /**
+   * Lists library items with filters, newest first. Returns the page and the total count.
+   */
+  async listItems(query: LibraryQuery): Promise<{ items: LibraryItemDoc[]; total: number }> {
+    const filter: Filter<LibraryItemDoc> = {};
+    if (!query.includeHidden) {
+      filter.missing = { $ne: true };
+      filter.merged_into = { $exists: false };
+    }
+    if (query.kind) filter.kind = query.kind;
+    if (query.system) filter.system = query.system;
+    if (query.duplicates) filter.possible_duplicate_of = { $exists: true };
+    if (query.source_id || query.folder !== undefined) {
+      const loc: Record<string, unknown> = {};
+      if (query.source_id) loc['source_id'] = query.source_id;
+      if (query.folder) loc['folder'] = { $regex: `^${escapeRegex(query.folder)}(/|$)` };
+      filter.locations = { $elemMatch: loc };
+    }
+    const search = query.search?.trim();
+    if (search) {
+      if (query.withText) filter.$text = { $search: search };
+      else filter.title = { $regex: escapeRegex(search), $options: 'i' };
+    }
+    const limit = Math.min(Math.max(query.limit ?? 60, 1), 500);
+    const [items, total] = await Promise.all([
+      this.items
+        .find(filter, { projection: { source_markdown: 0 } })
+        .sort({ created_at: -1, _id: 1 })
+        .skip(Math.max(query.offset ?? 0, 0))
+        .limit(limit)
+        .toArray(),
+      this.items.countDocuments(filter),
+    ]);
+    return { items, total };
+  }
+
+  /**
+   * Lists the systems and folders in the library, for the filter menus.
+   */
+  async facets(): Promise<{ systems: string[]; folders: { source_id: string; folder: string }[] }> {
+    const visible = { missing: { $ne: true }, merged_into: { $exists: false } };
+    const systems = (await this.items.distinct('system', visible)).filter((s): s is string => typeof s === 'string' && s !== '').sort();
+    const rows = await this.items
+      .aggregate<{ _id: { source_id: string; folder: string } }>([
+        { $match: visible },
+        { $unwind: '$locations' },
+        { $match: { 'locations.missing': { $ne: true }, 'locations.folder': { $ne: '' } } },
+        { $group: { _id: { source_id: '$locations.source_id', folder: '$locations.folder' } } },
+        { $sort: { '_id.source_id': 1, '_id.folder': 1 } },
+        { $limit: 2000 },
+      ])
+      .toArray();
+    return { systems, folders: rows.map((r) => r._id) };
   }
 }

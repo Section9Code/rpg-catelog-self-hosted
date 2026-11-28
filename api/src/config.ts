@@ -63,6 +63,14 @@ export interface PipelineConfig {
   quickMinConfidence: number;
   /** Lowest probability of adventure_module for a file to be treated as a module. */
   moduleMinProbability: number;
+  /** Minutes between syncs of each enabled source. */
+  sourcePollMinutes: number;
+  /** Google service account key file for Drive sources. */
+  googleCredentialsFile: string;
+  /** Private key file for SFTP sources. */
+  sftpKeyFile: string;
+  /** Folder inside the container that local sources must sit in. */
+  localSourceRoot: string;
 }
 
 const CONVERTERS: readonly ConverterName[] = ['docling', 'mupdf'];
@@ -133,6 +141,10 @@ export function loadPipelineConfig(env: NodeJS.ProcessEnv = process.env): Pipeli
     quickExtractModel: env['QUICK_EXTRACT_MODEL']?.trim() || 'perplexity/pplx-decider-v1.3',
     quickMinConfidence: num(env, 'QUICK_MIN_CONFIDENCE', 0.6),
     moduleMinProbability: num(env, 'MODULE_MIN_PROBABILITY', 0.7),
+    sourcePollMinutes: num(env, 'SOURCE_POLL_MINUTES', 15),
+    googleCredentialsFile: env['GOOGLE_APPLICATION_CREDENTIALS']?.trim() || '/run/secrets/google-sa.json',
+    sftpKeyFile: env['SFTP_KEY_FILE']?.trim() || '/run/secrets/sftp_key',
+    localSourceRoot: env['LOCAL_SOURCE_ROOT']?.trim() || '/library-local',
   };
 }
 

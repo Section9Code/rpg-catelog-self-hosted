@@ -48,6 +48,16 @@ Each job records its usage and cost. Failed jobs show the reason and a Retry but
 
 Keys go in `.env` (or in files named by `ANTHROPIC_API_KEY_FILE` / `OPENROUTER_API_KEY_FILE`), never in the repo. All settings are listed in `.env.example`.
 
+## Library sources
+
+Besides uploads, the app can catalog whole folders. Add them under **Admin > Sources**. Each source is read only and is synced every `SOURCE_POLL_MINUTES` (15 by default) or with **Sync now**.
+
+- **Google Drive.** In the Google Cloud console, make a project, enable the Google Drive API, create a service account and download its JSON key. Save it as `secrets/google-sa.json` next to `docker-compose.yml`. In Drive, share your RPG folder with the service account's email address (the Sources page shows it) as Viewer. Then add a Drive source with the folder's link.
+- **SFTP.** Make a key only for this (`ssh-keygen -t ed25519 -f secrets/sftp_key -N ""`), add `secrets/sftp_key.pub` to the server user's `authorized_keys`, and give that user read only access to the folder. Add the source, press **Test connection**, check the fingerprint against `ssh-keyscan <host> | ssh-keygen -lf -`, and save it. Syncs refuse to run if the host key changes.
+- **Local folder.** Set `LOCAL_LIBRARY_DIR` in `.env` to a folder on this machine (a NAS mount works too). It is mounted read only at `/library-local`, and a source points at a folder inside it.
+
+Every file is known by its SHA-256, so the same PDF in two places is one library item with two locations and is converted and extracted once. Drive's MD5 avoids downloading files it already has. A file changed at its source runs through the pipeline again, keeping your hand edits. A file that disappears is hidden, not deleted. Images become maps with their own thumbnail, and other files are cataloged by name. A new book whose title and page count (and system, when known) match an existing one is held as a possible duplicate: **Merge** or **Keep both** it from the library page.
+
 ## API
 
 All routes are under `/api` and return JSON. Admin routes need `Authorization: Bearer <token>` from `POST /api/auth/login`.
@@ -77,6 +87,18 @@ All routes are under `/api` and return JSON. Admin routes need `Authorization: B
 | `POST /api/import/jobs/:id/retry` | admin | Send a failed job through again from the step it failed in |
 | `POST /api/import/jobs/:id/extract-now` | admin | Extract one book now at full price |
 | `POST /api/import/batches/send` | admin | Send the waiting queue as a batch now |
+| `GET /api/library` | public | Library items: `kind`, `system`, `source`, `folder`, `search`, `limit`, `offset`. Admins can add `text=true` (search the books' text), `duplicates=true` and `hidden=true` |
+| `GET /api/library/facets` | public | Systems and folders in the library |
+| `GET /api/library/:id` | public | One item; admins also get locations and the possible duplicate |
+| `PUT /api/library/:id` | admin | Edit `title`, `kind`, `system_family`, `system`, `publisher`, `author`; edits are locked against the first pass |
+| `POST /api/library/:id/treat-as-module` | admin | Make the item a module and queue it for extraction |
+| `POST /api/library/:id/merge` | admin | `{ into }` merge a duplicate into another item |
+| `POST /api/library/:id/keep-both` | admin | Clear the duplicate flag and carry on |
+| `GET /api/sources/info` | admin | Service account email, whether the SFTP key is present, the local root |
+| `GET`, `POST /api/sources`, `PUT`, `DELETE /api/sources/:id` | admin | Manage sources |
+| `POST /api/sources/:id/test` | admin | List the source without changing anything; SFTP also returns the host key fingerprint |
+| `POST /api/sources/:id/fingerprint` | admin | `{ fingerprint }` save the SFTP host key fingerprint |
+| `POST /api/sources/:id/sync` | admin | Sync now |
 | `GET /files/images/*` | public | Cover images. Library files are never served here |
 
 Errors are `{ "error": "..." }`; validation messages name the failing field, for example `"characters[1].role" must be a string`.

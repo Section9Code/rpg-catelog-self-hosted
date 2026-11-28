@@ -40,8 +40,17 @@ services:
       QUICK_EXTRACT_MODEL: ${QUICK_EXTRACT_MODEL:-}
       QUICK_MIN_CONFIDENCE: ${QUICK_MIN_CONFIDENCE:-0.6}
       MODULE_MIN_PROBABILITY: ${MODULE_MIN_PROBABILITY:-0.7}
+      # Library sources (Settings page). The keys are files in ./secrets, never values in .env.
+      SOURCE_POLL_MINUTES: ${SOURCE_POLL_MINUTES:-15}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google-sa.json
+      SFTP_KEY_FILE: /run/secrets/sftp_key
+      LOCAL_SOURCE_ROOT: /library-local
     volumes:
       - catalog-files:/data
+      # secrets/google-sa.json (Drive service account key) and secrets/sftp_key (SFTP private key), read only.
+      - ./secrets:/run/secrets:ro
+      # A folder on this machine to catalog as a "Local folder" source, read only.
+      - ${LOCAL_LIBRARY_DIR:-./library-local}:/library-local:ro
       # Put CLI output folders in ./import, then: docker compose exec api npm run import -- /import
       - ./import:/import:ro
 

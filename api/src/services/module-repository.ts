@@ -211,6 +211,13 @@ export class ModuleRepository {
   }
 
   /**
+   * Points a module at another library item, when its item is merged into that one.
+   */
+  async setLibraryItem(id: string, libraryItemId: string): Promise<void> {
+    await this.modules.updateOne({ _id: id }, { $set: { library_item_id: libraryItemId, updated_at: this.now() } });
+  }
+
+  /**
    * Sets fill_status, for example back to quick when a re-extraction is queued.
    */
   async setFillStatus(id: string, fillStatus: FillStatus): Promise<void> {
