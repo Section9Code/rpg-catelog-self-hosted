@@ -1,0 +1,154 @@
+{
+  "module_name": "The Wavestone Monolith",
+  "publisher": "Unknown",
+  "author": "K. Dionne",
+  "system": "Shadowdark RPG",
+  "system_family": "OSR",
+  "level": {
+    "min": 3,
+    "max": 3,
+    "display": "3rd-Level"
+  },
+  "summary": "Adventurers explore a mysterious black basalt monolith floating on a hidden lake within a jungle cave. The structure contains ancient treasures and secrets, but danger lurks within its dark chambers.",
+  "gm_summary": "A brain flayer named Clax'uul has established a cult within an ancient temple, converting captured humans into nautiloid berserkers through horrific transformation pools. The temple contains valuable treasures but is filled with aquatic monsters, traps, and the alien influence of the Nautiloid Mother deity.",
+  "adventure_type": "dungeon_crawl",
+  "themes": [
+    "nautilus",
+    "transformation",
+    "brain_flayer",
+    "underwater",
+    "ancient_temple",
+    "body_horror",
+    "jungle"
+  ],
+  "estimated_sessions": "1",
+  "page_count": 2,
+  "purchase_links": [],
+  "gm_notes": [
+    {
+      "title": "Trap Mechanics",
+      "description": "The ziggurat stairs contain a pressure trap that can be temporarily disabled by pressing specific worn trilobite fossils, giving players a brief window to pass safely."
+    },
+    {
+      "title": "Water Navigation",
+      "description": "Several areas are partially or fully underwater, requiring characters to manage breathing and movement in aquatic environments."
+    }
+  ],
+  "gm_adventure_notes": [
+    {
+      "title": "Transformation Horror",
+      "description": "Captured peasants are being slowly transformed into nautiloid creatures in pools throughout the temple, creating a time pressure element if players want to save them."
+    },
+    {
+      "title": "Divine Communication",
+      "description": "The Nautiloid Mother statue allows commune effects but risks mental domination, forcing players to weigh knowledge against safety."
+    },
+    {
+      "title": "Cult Structure",
+      "description": "The brain flayer Clax'uul leads a group of transformed berserkers, creating a hierarchical threat with the potential for different combat encounters."
+    }
+  ],
+  "characters": [
+    {
+      "name": "Clax'uul",
+      "description": "A brain flayer that has established itself as the leader of a nautilus-themed cult, wearing a distinctive blank mask and the powerful Antediluvian Shell artifact.",
+      "role": "boss",
+      "location": "Area 9 - Brain Flayer's Chamber",
+      "alignment": "chaotic_evil"
+    },
+    {
+      "name": "Nautiloid Berserkers",
+      "description": "Humans transformed into cephalopod-headed warriors that serve the brain flayer and can breathe underwater.",
+      "role": "minion",
+      "location": "Area 8 - Disciples' Quarters",
+      "alignment": "chaotic_evil"
+    },
+    {
+      "name": "Transforming Peasants",
+      "description": "Jungle natives caught in the process of being converted into nautiloid creatures, unconscious in transformation pools.",
+      "role": "victim",
+      "location": "Area 7 - Conversion Pools",
+      "alignment": "neutral"
+    },
+    {
+      "name": "Escaped Peasant",
+      "description": "A terrified local who has managed to flee the temple and may be encountered in the surrounding area.",
+      "role": "victim",
+      "location": "Random encounter",
+      "alignment": "neutral"
+    }
+  ],
+  "adventure_locations": [
+    {
+      "name": "The Wavestone Monolith",
+      "description": "A black basalt ziggurat floating on a translucent green lake within a vast cave, featuring five tiers with malachite-lined entrances covered in fossilized trilobites.",
+      "type": "temple",
+      "sub_locations": [
+        {
+          "name": "Roaring Waterfall",
+          "description": "The entrance to the cave system, hidden behind a curtain of mist with an underwater statue marking the threshold."
+        },
+        {
+          "name": "Cave Lake",
+          "description": "A vast cavern containing the floating ziggurat, with stalactites overhead and translucent green water below."
+        },
+        {
+          "name": "Fossil Antechamber",
+          "description": "A damp chamber with glossy ammonite fossils embedded in black stone walls and strange grey slugs in floor puddles."
+        },
+        {
+          "name": "Leech Pool",
+          "description": "A vaulted chamber with a pool lined in valuable tiles, inhabited by giant leeches and connected to underwater passages."
+        },
+        {
+          "name": "Underwater Vault",
+          "description": "A submerged treasury containing stone chests with treasure, magical items, and hidden dangers."
+        },
+        {
+          "name": "Nautiloid Mother Shrine",
+          "description": "A sacred chamber centered around a limestone statue of a tentacled deity, offering communion at great risk."
+        },
+        {
+          "name": "Conversion Pools",
+          "description": "Horrific transformation chambers where humans are slowly changed into cephalopod creatures."
+        },
+        {
+          "name": "Disciples' Quarters",
+          "description": "Living areas for the transformed berserkers, partially flooded and filled with the remnants of failed conversions."
+        },
+        {
+          "name": "Brain Flayer's Chamber",
+          "description": "The private sanctum of the cult leader, decorated with perforated skulls and containing the temple's greatest treasures."
+        }
+      ]
+    }
+  ],
+  "rumours": [
+    {
+      "text": "Inhuman howls can be heard emanating from the monolith during moonless nights.",
+      "is_true": true,
+      "notes": "The sounds come from the transforming peasants and nautiloid berserkers within."
+    },
+    {
+      "text": "The gems and coins of a lost civilization lie within the floating temple for the taking.",
+      "is_true": true,
+      "notes": "There are indeed valuable treasures throughout the temple, though they are well-guarded."
+    }
+  ],
+  "hooks": [
+    {
+      "title": "Treasure Seekers",
+      "description": "Local rumors of ancient riches within the floating temple draw adventurers seeking fortune and glory."
+    },
+    {
+      "title": "Missing Persons",
+      "description": "Jungle natives have been disappearing near the hidden lake, and desperate families seek heroes to investigate their fate."
+    },
+    {
+      "title": "Strange Phenomena",
+      "description": "The mysterious howls heard on moonless nights intrigue scholars and monster hunters who want to discover their source."
+    }
+  ],
+  "cover_image": "The Wavestone Monolith.png",
+  "cover_image_thumb": "The Wavestone Monolith_thumb.webp"
+}

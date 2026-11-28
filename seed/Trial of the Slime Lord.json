@@ -1,0 +1,152 @@
+{
+  "module_name": "Trial of the Slime Lord",
+  "publisher": "Jordan Rudd",
+  "author": "Jordan Rudd",
+  "system": "Shadowdark RPG",
+  "system_family": "OSR",
+  "level": {
+    "min": 0,
+    "max": 0,
+    "display": "0"
+  },
+  "summary": "A deadly gauntlet for zero-level characters who must escape from an underground trial overseen by an ooze-worshipping cult. Players control multiple characters as they navigate slime-filled chambers, solve puzzles, and avoid the dreaded Raka Ooku.",
+  "gm_summary": "Characters are kidnapped and thrown into a slime cult's trial dungeon. They must gather two parts of an incantation from Areas 8 and 11, collect three keys to unlock the legendary hammer Marasoda, and escape through the sealed doors in Area 15. The necrotic cube Raka Ooku hunts them throughout, turning victims into jellied skeletons. A mad halfling called The Collector wanders the halls gathering items. Success grants the characters their first level and the Boon of the Slime Lord.",
+  "adventure_type": "dungeon_crawl",
+  "themes": [
+    "ooze",
+    "slime",
+    "cult",
+    "trial",
+    "undead",
+    "survival",
+    "zero-level"
+  ],
+  "estimated_sessions": "1",
+  "page_count": 18,
+  "purchase_links": [],
+  "gm_notes": [
+    {
+      "title": "Multiple Character Control",
+      "description": "Each player should control 2-3 characters but only act with one per round to manage action economy and keep things moving."
+    },
+    {
+      "title": "PC-Rounds System",
+      "description": "Tasks requiring multiple rounds can be completed by multiple characters working together - 3 PC-rounds means either 1 PC for 3 rounds or 3 PCs for 1 round."
+    },
+    {
+      "title": "Random Encounters",
+      "description": "Roll every two rounds on 1d6, encounters occur on 1-2. Apply cumulative -1 penalty after first roll, reset when Raka Ooku appears."
+    },
+    {
+      "title": "Ooze Properties",
+      "description": "All slime in the dungeon only harms organic material, not metal or stone. Different colored slimes have various effects when touched."
+    }
+  ],
+  "gm_adventure_notes": [
+    {
+      "title": "Escape Routes",
+      "description": "Characters can escape through the main doors in Area 15 by speaking the complete incantation, or through the drain in Area 4 (only small characters), or the cave passage in Area 17."
+    },
+    {
+      "title": "The Three Offerings",
+      "description": "Area 8 requires flesh, bone, and a living creature to be sacrificed to the slime pool to reveal the first part of the incantation and open the door to Area 15."
+    },
+    {
+      "title": "Altar Keys",
+      "description": "Three hardened ooze pieces (from Areas 7, 10, and The Collector) must be placed on the tri-colored altar in Area 12 to unlock Area 16 containing the legendary hammer."
+    },
+    {
+      "title": "Raka Ooku Behavior",
+      "description": "The necrotic cube retreats after engulfing one character and ignores others unless attacked, but becomes aggressive once the exit door opens."
+    }
+  ],
+  "characters": [
+    {
+      "name": "Raka Ooku",
+      "description": "A massive necrotic gelatinous cube that serves as the primary threat of the trial, hunting characters throughout the dungeon and converting victims into jellied skeletons.",
+      "role": "boss",
+      "location": "Roams throughout the dungeon",
+      "alignment": "chaotic_evil"
+    },
+    {
+      "name": "The Collector",
+      "description": "A demented halfling survivor of the trial who has gone mad over the years, now constantly gathering items and storing them in Area 2 while avoiding certain dangers.",
+      "role": "neutral",
+      "location": "Area 2 and roaming",
+      "alignment": "chaotic_neutral"
+    },
+    {
+      "name": "Domhnall O'Dunn",
+      "description": "A legendary ooze-fighting hero whose magical warhammer was stolen by the cult after his murder, now hidden away in the trial chambers.",
+      "role": "victim",
+      "location": "Referenced in Area 16",
+      "alignment": "unknown"
+    }
+  ],
+  "adventure_locations": [
+    {
+      "name": "The Trial Dungeon",
+      "description": "A subterranean complex used by an ooze cult to test victims, filled with slime hazards, undead creatures, and ritual chambers.",
+      "type": "dungeon",
+      "sub_locations": [
+        {
+          "name": "The Pit",
+          "description": "Starting chamber where kidnapped villagers are deposited, containing a torch and hidden passage."
+        },
+        {
+          "name": "The Collection",
+          "description": "Storage room filled with gathered items and detritus, home base of The Collector."
+        },
+        {
+          "name": "The Offering Chamber",
+          "description": "Ritual chamber with a pool of corrosive slime requiring three sacrifices to reveal part of an escape incantation."
+        },
+        {
+          "name": "The Consumption Chamber",
+          "description": "Chamber containing hallucinogenic orange slime that reveals the second part of the escape incantation."
+        },
+        {
+          "name": "The Altar",
+          "description": "Chamber guarded by jellied skeletons containing a tri-colored altar that unlocks access to the legendary hammer."
+        },
+        {
+          "name": "The Door",
+          "description": "Final chamber with massive bronze doors that open when the complete incantation is spoken, triggering the final confrontation."
+        }
+      ]
+    }
+  ],
+  "rumours": [
+    {
+      "text": "Not all slime encountered in dark places is harmful - some varieties can be safely consumed.",
+      "is_true": true,
+      "notes": "References the orange slime in Area 11 and yellow healing slime puddles"
+    },
+    {
+      "text": "A legendary weapon once wielded by a great hero lies hidden somewhere beneath the earth.",
+      "is_true": true,
+      "notes": "Refers to Marasoda, the Sludge Slayer in Area 16"
+    },
+    {
+      "text": "Those who survive the trial receive a blessing from the Slime Lord himself.",
+      "is_true": true,
+      "notes": "Survivors gain the Boon of the Slime Lord which helps with ooze encounters"
+    }
+  ],
+  "hooks": [
+    {
+      "title": "Mass Kidnapping",
+      "description": "The characters wake up as prisoners of an ooze cult, thrown into a pit with other villagers to face a deadly trial."
+    },
+    {
+      "title": "Cult Investigation",
+      "description": "Characters could be investigating disappearances in local villages and discover the cult's trial grounds."
+    },
+    {
+      "title": "Revenge Mission",
+      "description": "Survivors of the trial return as experienced adventurers seeking to destroy the cult that tormented them."
+    }
+  ],
+  "cover_image": "Trial of the Slime Lord.png",
+  "cover_image_thumb": "Trial of the Slime Lord_thumb.webp"
+}

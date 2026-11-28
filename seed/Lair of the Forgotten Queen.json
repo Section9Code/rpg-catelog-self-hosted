@@ -1,0 +1,229 @@
+{
+  "module_name": "Lair of the Forgotten Queen",
+  "publisher": "Unknown",
+  "author": "Caleb Paulson",
+  "system": "Shadowdark",
+  "system_family": "OSR",
+  "level": {
+    "min": 1,
+    "max": 5,
+    "display": "1-5"
+  },
+  "summary": "A collection of four interconnected dungeons that can be explored in any order. Three preliminary dungeons contain magical artifacts called Keystones, which are required to fully explore the final dungeon. The adventures feature varied environments including coastal grottos, underground warrens, mountain peaks, and abandoned wizard strongholds.",
+  "gm_summary": "Four dungeons containing the quest to find three Keystones needed to access the imprisoned Red Dragon Kyasoth. The Dark Wizards stole her powers and sealed them in the Gelid Flame, Petrified Feather, and Evanescent Scale. The dragon, now weakened and resembling a giant mole rat, awaits in her lair willing to bargain for her freedom. Various factions including the dragon's exiled son, trapped lizardfolk, and spectral wizards create complex political dynamics within the final dungeon.",
+  "adventure_type": "dungeon_crawl",
+  "themes": [
+    "dragon",
+    "wizard",
+    "underground",
+    "magical artifacts",
+    "political intrigue",
+    "mutation",
+    "undead"
+  ],
+  "estimated_sessions": "4+",
+  "page_count": 42,
+  "purchase_links": [],
+  "gm_notes": [
+    {
+      "title": "Modular Design",
+      "description": "The four dungeons are designed to be plug-and-play with existing campaigns, with hints connecting them but allowing flexible exploration order."
+    },
+    {
+      "title": "Keystone Magic",
+      "description": "The three Keystones possess mutating magic effects that should only be revealed through gameplay experience, not advance description."
+    },
+    {
+      "title": "Faction Dynamics",
+      "description": "Multiple competing factions in the final dungeon create opportunities for negotiation, betrayal, and complex political maneuvering beyond simple combat encounters."
+    }
+  ],
+  "gm_adventure_notes": [
+    {
+      "title": "Magic Wall Mechanics",
+      "description": "Translucent barriers conjured by Dark Wizards block draconic beings and their collaborators while allowing one-way passage for others, creating strategic chokepoints."
+    },
+    {
+      "title": "Kyasoth's Bargaining",
+      "description": "The weakened Red Dragon will negotiate for the Keystones, offering portions of her hoard in exchange, with specific treasure values provided for different numbers of artifacts."
+    },
+    {
+      "title": "Random Encounters",
+      "description": "Each dungeon features unique encounter tables reflecting their specific environments and themes, from swamp creatures to mountain wildlife to magical academy remnants."
+    }
+  ],
+  "characters": [
+    {
+      "name": "Kyasoth",
+      "description": "The Dread Red Queen, a massive dragon whose powers were stolen by Dark Wizards and is now trapped in a weakened form resembling a giant mole rat",
+      "role": "boss",
+      "location": "Room 30 of the Lair",
+      "alignment": "chaotic_evil"
+    },
+    {
+      "name": "Xafaris",
+      "description": "An obsessive and paranoid Archmage who was expelled by the Dark Wizards and now seeks the Tome of Gehemna within the stronghold",
+      "role": "neutral",
+      "location": "Room 18 of the Lair",
+      "alignment": "neutral"
+    },
+    {
+      "name": "Nelaeryn",
+      "description": "Kyasoth's exiled son disguised as an elf, ambitious and prideful, seeking to claim his mother's kingdom for himself",
+      "role": "rival",
+      "location": "Room 11 of the Lair",
+      "alignment": "chaotic_evil"
+    },
+    {
+      "name": "Yashk",
+      "description": "An ambitious Lizardfolk trapped behind magical walls who seeks to unite the kobolds and establish his own kingdom by claiming Kyasoth's power",
+      "role": "rival",
+      "location": "Room 28 of the Lair",
+      "alignment": "chaotic_neutral"
+    },
+    {
+      "name": "Oghis",
+      "description": "A spectral Dark Wizard trapped in the lair, unable to pass on while Kyasoth lives, resigned to his undead state",
+      "role": "mysterious",
+      "location": "Room 27 or 29 of the Lair",
+      "alignment": "neutral_evil"
+    },
+    {
+      "name": "Sylara",
+      "description": "An obsessive elf with burn scars seeking the Gelid Flame, unprepared for the dangers of the grotto",
+      "role": "victim",
+      "location": "Room 2 of Grotto of Gelid Flame",
+      "alignment": "neutral"
+    }
+  ],
+  "adventure_locations": [
+    {
+      "name": "The Grotto of Gelid Flame",
+      "description": "A coastal cave system with tidal pools, glowing lichen, and dangerous flame spouts erupting from swampy terrain",
+      "type": "cave",
+      "sub_locations": [
+        {
+          "name": "Grotto Entrance",
+          "description": "Cave opening with tidal water staining and a hidden net trap in murky water"
+        },
+        {
+          "name": "Tidal Pool",
+          "description": "Deep pool with jellyfish and sunken pirate treasure chest"
+        },
+        {
+          "name": "Secluded Beach",
+          "description": "Dark sand beach with a driftwood hovel housing a mutated troglodyte magi"
+        }
+      ]
+    },
+    {
+      "name": "Warren of Scales",
+      "description": "Underground warren system occupied by both bandits and gnolls, with connecting badger tunnels and dangerous tar pits",
+      "type": "underground",
+      "sub_locations": [
+        {
+          "name": "Heart of the Coil",
+          "description": "Chamber dominated by a giant snake's coiled corpse surrounded by valuable scales"
+        },
+        {
+          "name": "Chieftain's Retreat",
+          "description": "Smoky chamber where a scale-armored gnoll chieftain rules with magical protections"
+        },
+        {
+          "name": "Summoning Circle",
+          "description": "Chamber with a trapped demon waiting for its summoner's return"
+        }
+      ]
+    },
+    {
+      "name": "The Flightless Aerie",
+      "description": "Mountain peak adventure culminating in an abandoned roc nest, with treacherous weather and flying creatures",
+      "type": "wilderness",
+      "sub_locations": [
+        {
+          "name": "Exposed Landing",
+          "description": "Windy mountain ledge where tempestuous squalls can blow travelers off the precipice"
+        },
+        {
+          "name": "Quiet Respite",
+          "description": "Peaceful overlook where a contemplative monk offers spiritual rewards"
+        },
+        {
+          "name": "Roc Nest",
+          "description": "Abandoned nest at the mountain peak occupied by territorial winged rams"
+        }
+      ]
+    },
+    {
+      "name": "Lair of the Forgotten Queen",
+      "description": "Abandoned Dark Wizard stronghold intersecting with an ancient dragon's lair, featuring magical barriers and multiple factions",
+      "type": "dungeon",
+      "sub_locations": [
+        {
+          "name": "Great Hall",
+          "description": "Well-appointed hall with a long table and podium containing a wizardly registry"
+        },
+        {
+          "name": "Central Concourse",
+          "description": "Octagonal chamber with mosaic floor where the archmage studies ancient texts"
+        },
+        {
+          "name": "Dread Queen's Chamber",
+          "description": "Kyasoth's seat of power containing her diminished hoard and the weakened dragon herself"
+        }
+      ]
+    }
+  ],
+  "rumours": [
+    {
+      "text": "Town drunk claims his uncle was a pirate captain who hid treasure in nearby sea caves",
+      "is_true": true,
+      "notes": "Refers to the pirate chest in the Grotto's tidal pool"
+    },
+    {
+      "text": "Flashes of light are visible from the swamp and growing more frequent",
+      "is_true": true,
+      "notes": "The gelid flame and swamp fire spouts in the grotto"
+    },
+    {
+      "text": "An abandoned Roc nest at the mountain summit is bound to be full of forgotten treasure",
+      "is_true": true,
+      "notes": "The Flightless Aerie contains valuable treasure and a keystone"
+    },
+    {
+      "text": "Bandit raids are increasing, suggesting they have a nearby camp",
+      "is_true": true,
+      "notes": "Bandits have established a base in the Warren of Scales"
+    },
+    {
+      "text": "There is an unfinished tower marking the spot of an abandoned wizard stronghold",
+      "is_true": true,
+      "notes": "Refers to the Dark Wizard stronghold containing Kyasoth's lair"
+    },
+    {
+      "text": "Cross-eyed villager claims he saw a striped bear in nearby hills",
+      "is_false": false,
+      "notes": "Likely refers to the mutated creatures or badger in the Warren"
+    }
+  ],
+  "hooks": [
+    {
+      "title": "Artifact Magnetism",
+      "description": "When players collect a Keystone, they feel a magnetic pull toward the other artifacts, naturally drawing them to continue the quest"
+    },
+    {
+      "title": "Factional Conflicts",
+      "description": "Multiple competing factions in the final dungeon provide opportunities for players to choose sides or play factions against each other"
+    },
+    {
+      "title": "Magical Mutations",
+      "description": "The Keystones' mutating effects create ongoing character development hooks as players adapt to their transformations"
+    },
+    {
+      "title": "Unfinished Business",
+      "description": "Spectral wizards and trapped creatures provide quest opportunities to resolve ancient conflicts and settle old scores"
+    }
+  ],
+  "cover_image": "Lair of the Forgotten Queen.png",
+  "cover_image_thumb": "Lair of the Forgotten Queen_thumb.webp"
+}
