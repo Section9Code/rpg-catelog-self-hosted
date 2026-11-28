@@ -9,3 +9,10 @@ export function generateModuleId(moduleName: string): string {
     .trim()
     .replace(/\s+/g, '_');
 }
+
+/**
+ * Returns true when a string has the shape of a module id: lowercase letters, digits and underscores only.
+ */
+export function isValidModuleId(id: string): boolean {
+  return /^[a-z0-9_]+$/.test(id);
+}

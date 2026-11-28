@@ -1,6 +1,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
+import { isValidModuleId } from './module-id.js';
 
 /** Paths of a module's stored cover images, relative to the data folder. */
 export interface CoverPaths {
@@ -32,6 +33,7 @@ export class FileStore {
    * Returns the relative paths to store on the module.
    */
   async saveCover(moduleId: string, image: Buffer): Promise<CoverPaths> {
+    assertModuleId(moduleId);
     const folder = path.join(this.root, 'images', moduleId);
     await mkdir(folder, { recursive: true });
     const [png, thumb] = await Promise.all([
@@ -52,6 +54,14 @@ export class FileStore {
    * Deletes every stored file for a module.
    */
   async deleteModuleFiles(moduleId: string): Promise<void> {
+    assertModuleId(moduleId);
     await rm(path.join(this.root, 'images', moduleId), { recursive: true, force: true });
   }
+}
+
+/**
+ * Throws when a module id could escape the images folder, for example "../..".
+ */
+function assertModuleId(moduleId: string): void {
+  if (!isValidModuleId(moduleId)) throw new Error(`Invalid module id: ${moduleId}`);
 }

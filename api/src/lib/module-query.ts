@@ -1,5 +1,5 @@
 import type { Filter } from 'mongodb';
-import type { StoredModule } from '../models/module.model.js';
+import type { ModuleSort, SearchOptions, StoredModuleDoc } from '../services/module-repository.js';
 
 /** Filters a catalog search can apply. Names match the web app's URL query params. */
 export interface ModuleFilters {
@@ -70,7 +70,7 @@ export function parseModuleFilters(query: Record<string, unknown>, admin: boolea
  * The search text matches anywhere in the name, publisher, author, system or themes, ignoring case.
  * The level filters keep any module whose level range overlaps the requested range.
  */
-export function buildModuleFilter(filters: ModuleFilters): Filter<StoredModule> {
+export function buildModuleFilter(filters: ModuleFilters): Filter<StoredModuleDoc> {
   const filter: Record<string, unknown> = {};
   if (!filters.includeInactive) filter['active'] = true;
   if (filters.search) {
@@ -88,5 +88,19 @@ export function buildModuleFilter(filters: ModuleFilters): Filter<StoredModule> 
   if (filters.themes?.length) filter['themes'] = { $in: filters.themes };
   if (filters.levelMin !== undefined) filter['level.max'] = { $gte: filters.levelMin };
   if (filters.levelMax !== undefined) filter['level.min'] = { $lte: filters.levelMax };
-  return filter as Filter<StoredModule>;
+  return filter as Filter<StoredModuleDoc>;
+}
+
+const SORT_VALUES = new Set<ModuleSort>(['newest', 'oldest', 'name']);
+
+/**
+ * Parses the sort, page and pageSize query parameters, ignoring values that are not valid.
+ */
+export function parseSearchOptions(query: Record<string, unknown>): SearchOptions {
+  const sort = readString(query['sort']);
+  return {
+    sort: sort && SORT_VALUES.has(sort as ModuleSort) ? (sort as ModuleSort) : undefined,
+    page: readInt(query['page']),
+    pageSize: readInt(query['pageSize']),
+  };
 }

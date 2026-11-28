@@ -159,7 +159,21 @@ export interface StoredModule extends GameModule {
   created_at: Date;
   /** When the module was last changed. */
   updated_at: Date;
+  /** The library item (file) this module was extracted from, when there is one. */
+  library_item_id?: string;
+  /** quick while only the first pass has run, complete once full extraction has merged. */
+  fill_status?: FillStatus;
+  /** Where each field's current value came from. */
+  field_sources?: Partial<Record<string, FieldSource>>;
+  /** Fields changed by hand. Extraction runs never overwrite these. */
+  edited_fields?: string[];
 }
+
+/** How far automatic filling of a module has got. */
+export type FillStatus = 'quick' | 'complete';
+
+/** Where a field's value came from. */
+export type FieldSource = 'pdf' | 'jev' | 'extract' | 'llm' | 'manual';
 
 /** Site wide totals shown on the home page. */
 export interface SiteSummary {

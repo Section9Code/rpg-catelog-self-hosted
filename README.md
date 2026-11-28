@@ -1,0 +1,74 @@
+# RPG Catalog (self-hosted)
+
+A catalog of a whole tabletop RPG library that runs on your own machine or NAS with Docker. No Firebase or other cloud service. It keeps the data model of the earlier `module-library-*` apps.
+
+This is being built in stages. What is here now:
+
+- **API** (`api/`): Express 5 + TypeScript over MongoDB 7. Public search, detail, filters and summary; admin login, create, edit, publish, delete, cover upload and import of the extraction CLI's JSON.
+- **Docker Compose** with MongoDB and the API.
+
+Coming next: the Angular web app behind nginx, the PDF import pipeline (Docling, first pass, batch extraction), Google Drive and SFTP sources, the in-app reader and the read-only MCP server.
+
+## Run it
+
+```bash
+cp .env.example .env        # then set ADMIN_PASSWORD and TOKEN_SECRET
+docker compose up -d --build
+curl http://localhost:3000/api/health
+```
+
+Load the three example modules (only when the catalog is empty). They arrive unpublished:
+
+```bash
+docker compose exec api npm run seed
+```
+
+Bulk import the extraction CLI's output: put its folders (`<name>/<name>.json` plus `<name>.png`) in `./import`, then
+
+```bash
+docker compose exec api npm run import -- /import
+```
+
+Imported modules start unpublished; existing ones are skipped, never overwritten.
+
+## API
+
+All routes are under `/api` and return JSON. Admin routes need `Authorization: Bearer <token>` from `POST /api/auth/login`.
+
+| Method and path | Access | What it does |
+| --- | --- | --- |
+| `GET /api/health` | public | Pings MongoDB |
+| `POST /api/auth/login` | public | `{ password }` gives `{ token }` (valid 7 days by default) |
+| `GET /api/modules` | public | Search: `search`, `system`, `systemFamily`, `adventureType`, `themes` (comma list), `levelMin`, `levelMax`, `author`, `publisher`, `estimatedSessions`, `sort` (`newest`, `oldest`, `name`), `page`, `pageSize` (max 100). Admins can add `includeInactive=true` |
+| `GET /api/modules/recent` | public | 6 newest published modules |
+| `GET /api/modules/:id` | public | One module; unpublished ones only for admins |
+| `POST /api/modules` | admin | Create; id comes from the name; 409 if taken |
+| `PUT /api/modules/:id` | admin | Replace editable fields; changed fields are recorded in `edited_fields` so later extraction never overwrites them |
+| `PATCH /api/modules/:id/active` | admin | `{ active }` publish or unpublish |
+| `DELETE /api/modules/:id` | admin | Delete the module and its images |
+| `POST /api/modules/:id/cover` | admin | Multipart `cover` image (10 MB max); saves a PNG and a 400 px WebP thumbnail |
+| `POST /api/import` | admin | Multipart `module` (CLI JSON) plus optional `cover`; saved unpublished |
+| `GET /api/filters` | public | Filter values in use across published modules |
+| `GET /api/summary` | public | Totals of modules, characters, hooks and rumours |
+| `GET /files/*` | public | Stored images |
+
+Errors are `{ "error": "..." }`; validation messages name the failing field, for example `"characters[1].role" must be a string`.
+
+## Develop
+
+```bash
+docker run -d --name rpg-mongo -p 27017:27017 mongo:7
+cd api
+npm ci
+npm test               # needs the MongoDB above; each test file uses a throwaway database
+ADMIN_PASSWORD=dev npm run dev
+```
+
+## Backups
+
+```bash
+docker compose exec -T mongo mongodump --archive > backup.archive
+docker run --rm -v rpg-catelog-self-hosted_catalog-files:/data -v "$PWD":/out alpine tar czf /out/files.tgz -C /data .
+```
+
+Restore with `docker compose exec -T mongo mongorestore --archive < backup.archive`.

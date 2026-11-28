@@ -16,10 +16,14 @@ const SYSTEM_FIELDS = new Set([
   'updated_at',
   'cover_image',
   'cover_image_thumb',
+  'library_item_id',
+  'fill_status',
+  'field_sources',
+  'edited_fields',
 ]);
 
 /** All allowed top level keys in editable module data. */
-const ALLOWED_KEYS = new Set([
+export const ALLOWED_KEYS = new Set([
   'module_name', 'publisher', 'author', 'system', 'system_family',
   'active', 'level', 'summary', 'gm_summary', 'adventure_type',
   'themes', 'estimated_sessions', 'page_count', 'purchase_links',
@@ -53,6 +57,21 @@ function normalizePurchaseLink(link: unknown): unknown {
 }
 
 /**
+ * Fixes a rumour where the extractor wrote is_false instead of is_true, and fills in missing notes.
+ * One of the example modules has this slip, so LLM output can be expected to have it too.
+ */
+function normalizeRumour(rumour: unknown): unknown {
+  if (!isRecord(rumour)) return rumour;
+  const fixed: Record<string, unknown> = { ...rumour };
+  if (fixed['is_true'] === undefined && typeof fixed['is_false'] === 'boolean') {
+    fixed['is_true'] = !fixed['is_false'];
+  }
+  delete fixed['is_false'];
+  fixed['notes'] ??= '';
+  return fixed;
+}
+
+/**
  * Fills in missing optional parts of module data and drops server managed fields,
  * so JSON produced by the PDF extraction CLI can be stored without hand editing.
  * It never invents required text such as the module name.
@@ -82,6 +101,9 @@ export function normalizeModuleInput(raw: Record<string, unknown>): Record<strin
   }
   if (Array.isArray(data['purchase_links'])) {
     data['purchase_links'] = data['purchase_links'].map(normalizePurchaseLink);
+  }
+  if (Array.isArray(data['rumours'])) {
+    data['rumours'] = data['rumours'].map(normalizeRumour);
   }
   if (Array.isArray(data['adventure_locations'])) {
     data['adventure_locations'] = data['adventure_locations'].map((loc) =>
