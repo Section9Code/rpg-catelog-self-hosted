@@ -45,6 +45,10 @@ services:
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google-sa.json
       SFTP_KEY_FILE: /run/secrets/sftp_key
       LOCAL_SOURCE_ROOT: /library-local
+      # Reading files: off means only the admin can open PDFs and their text.
+      READ_FILES_PUBLIC: ${READ_FILES_PUBLIC:-false}
+      # Shared secret of the read only MCP server (only needed with the mcp profile).
+      MCP_TOKEN: ${MCP_TOKEN:-}
     volumes:
       - catalog-files:/data
       # secrets/google-sa.json (Drive service account key) and secrets/sftp_key (SFTP private key), read only.
@@ -73,6 +77,22 @@ services:
     # The only published port. nginx serves the app and proxies /api and /files to the API.
     ports:
       - "${WEB_PORT:-8080}:80"
+
+  # Read only MCP server for a local AI. Starts only with the mcp profile: set COMPOSE_PROFILES=mcp
+  # and MCP_TOKEN in .env. It listens on 127.0.0.1:8090 unless MCP_PORT says otherwise.
+  mcp:
+    build: ./mcp
+    profiles: ["mcp"]
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      MCP_TOKEN: ${MCP_TOKEN:-}
+      CATALOG_API_URL: http://api:3000
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-}
+    ports:
+      - "${MCP_PORT:-127.0.0.1:8090}:8090"
 
 volumes:
   mongo-data:

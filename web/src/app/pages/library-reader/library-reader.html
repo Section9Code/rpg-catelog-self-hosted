@@ -1,0 +1,69 @@
+@let s = state();
+<div class="max-w-5xl mx-auto px-6 lg:px-8 py-10">
+  @switch (s.status) {
+    @case ('ready') {
+      <p class="mb-4">
+        <a [routerLink]="['/library', s.item.id]" class="text-sm font-medium text-[var(--color-wine)] hover:text-[var(--color-wine-light)]"><span aria-hidden="true">&larr;</span> Back to {{ s.item.title }}</a>
+      </p>
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)] break-words">{{ s.item.title }}</h1>
+        <div class="flex flex-wrap gap-2">
+          <a [href]="s.link.download_url" class="btn-secondary" download>Download {{ s.link.file_name }}</a>
+          @if (s.link.text_download_url) {
+            <a [href]="s.link.text_download_url" class="btn-secondary" download>Download the text</a>
+          }
+        </div>
+      </div>
+
+      <div role="tablist" aria-label="Show" class="flex gap-1 border-b border-[var(--color-border)] mb-6">
+        <button type="button" role="tab" id="tab-file" aria-controls="panel-file" [attr.aria-selected]="tab() === 'file'" [attr.tabindex]="tab() === 'file' ? 0 : -1"
+                [attr.data-active]="tab() === 'file'" (click)="selectTab('file')" (keydown)="onTabKey($event)"
+                class="px-4 py-2 -mb-px text-sm font-medium border-b-2 border-transparent text-[var(--color-ink-muted)] data-[active=true]:border-[var(--color-wine)] data-[active=true]:text-[var(--color-wine)]">File</button>
+        <button type="button" role="tab" id="tab-text" aria-controls="panel-text" [attr.aria-selected]="tab() === 'text'" [attr.tabindex]="tab() === 'text' ? 0 : -1"
+                [attr.data-active]="tab() === 'text'" (click)="selectTab('text')" (keydown)="onTabKey($event)"
+                class="px-4 py-2 -mb-px text-sm font-medium border-b-2 border-transparent text-[var(--color-ink-muted)] data-[active=true]:border-[var(--color-wine)] data-[active=true]:text-[var(--color-wine)]">Text</button>
+      </div>
+
+      @if (tab() === 'file') {
+        <div role="tabpanel" id="panel-file" aria-labelledby="tab-file">
+          @switch (view()) {
+            @case ('pdf') {
+              <app-pdf-viewer [url]="s.link.file_url" [page]="page()" [title]="s.item.title" (pageChange)="onPage($event)" />
+            }
+            @case ('image') {
+              <img [src]="s.link.file_url" [alt]="s.item.title" class="max-w-full h-auto mx-auto rounded-lg border border-[var(--color-border)]" />
+            }
+            @default {
+              <p class="panel text-sm text-[var(--color-ink-light)]">This file cannot be shown in the browser. Use Download to open it.</p>
+            }
+          }
+        </div>
+      } @else {
+        <div role="tabpanel" id="panel-text" aria-labelledby="tab-text">
+          @if (!s.link.has_text) {
+            <p class="panel text-sm text-[var(--color-ink-light)]">This file has no text.</p>
+          } @else if (textError()) {
+            <p class="text-sm text-red-800">{{ textError() }}</p>
+          } @else if (text()) {
+            <app-text-viewer [text]="text()" [total]="textTotal()" [loading]="textLoading()" (more)="loadMoreText()" />
+          } @else {
+            <p class="text-sm text-[var(--color-ink-muted)]" role="status">Loading the text...</p>
+          }
+        </div>
+      }
+    }
+    @case ('loading') {
+      <p class="py-24 text-center text-sm text-[var(--color-ink-muted)]" role="status">Loading...</p>
+    }
+    @case ('login') {
+      <div class="py-24 text-center">
+        <h1 class="font-serif text-2xl text-[var(--color-ink)] mb-3">Log in to read this</h1>
+        <p class="text-sm text-[var(--color-ink-light)] mb-6">The books themselves are only open to the admin.</p>
+        <a routerLink="/admin/login" class="btn-primary">Log in</a>
+      </div>
+    }
+    @case ('error') {
+      <h1 class="py-24 text-center font-serif text-2xl text-[var(--color-ink-muted)]">{{ s.message }}</h1>
+    }
+  }
+</div>

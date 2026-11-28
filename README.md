@@ -58,6 +58,44 @@ Besides uploads, the app can catalog whole folders. Add them under **Admin > Sou
 
 Every file is known by its SHA-256, so the same PDF in two places is one library item with two locations and is converted and extracted once. Drive's MD5 avoids downloading files it already has. A file changed at its source runs through the pipeline again, keeping your hand edits. A file that disappears is hidden, not deleted. Images become maps with their own thumbnail, and other files are cataloged by name. A new book whose title and page count (and system, when known) match an existing one is held as a possible duplicate: **Merge** or **Keep both** it from the library page.
 
+## Reading the books
+
+Every item has a **Read** button. PDFs open in a page viewer, and the page is in the address, so `/library/<id>/read?page=42` opens page 42 and can be bookmarked. Images open full size. The **Text** tab shows the book's converted text, and you can download the file or its text.
+
+The files are your purchased books, so by default only the admin can open them and their text (`READ_FILES_PUBLIC=false`). The catalog itself stays public. The app hands the logged in admin a link to each file that works for 30 minutes, and the file is served with byte ranges, so large PDFs open quickly.
+
+## MCP server for a local AI
+
+An optional fifth container lets a local AI search and read the whole catalog through the Model Context Protocol. It can't change anything: it only sends GET requests to the API, and the API refuses its token on every write route. It has no database access of its own.
+
+To turn it on, add this to `.env`:
+
+```
+COMPOSE_PROFILES=mcp
+MCP_TOKEN=<the output of: openssl rand -hex 32>
+```
+
+Then run `docker compose up -d`. It serves Streamable HTTP at `http://localhost:8090/mcp`. Clients send `Authorization: Bearer <MCP_TOKEN>`. It listens on this machine only. To reach it from your network, set `MCP_PORT=0.0.0.0:8090` (and, ideally, `MCP_ALLOWED_HOSTS` to the host name clients use). For a client that only speaks stdio, run `docker compose exec -T mcp node dist/stdio.js`.
+
+A client config for Streamable HTTP looks like this:
+
+```json
+{ "mcpServers": { "rpg-catalog": { "type": "http", "url": "http://localhost:8090/mcp", "headers": { "Authorization": "Bearer <MCP_TOKEN>" } } } }
+```
+
+| Tool | What it returns |
+| --- | --- |
+| `search_modules` | Modules matching words and filters (system, family, type, themes, levels, publisher, author), as short summaries with ids |
+| `get_module` | One module with every field |
+| `search_library` | Any library item by title, kind, system or source folder |
+| `get_library_item` | One item's fields, locations and possible duplicate |
+| `search_text` | Passages from the books' text that match, with item ids and offsets |
+| `read_text` | A slice of one book's text, up to 20,000 characters at a time |
+| `list_filters` | The systems, themes, publishers and folders in use |
+| `get_summary` | Catalog totals, and library items by kind and system |
+
+Modules are also resources at `catalog://modules/{id}`. Searches return at most 50 results, and any answer is cut at 20,000 characters. The MCP server can read the books' text whatever `READ_FILES_PUBLIC` says, but it never serves the files themselves.
+
 ## API
 
 All routes are under `/api` and return JSON. Admin routes need `Authorization: Bearer <token>` from `POST /api/auth/login`.
@@ -94,6 +132,11 @@ All routes are under `/api` and return JSON. Admin routes need `Authorization: B
 | `POST /api/library/:id/treat-as-module` | admin | Make the item a module and queue it for extraction |
 | `POST /api/library/:id/merge` | admin | `{ into }` merge a duplicate into another item |
 | `POST /api/library/:id/keep-both` | admin | Clear the duplicate flag and carry on |
+| `GET /api/library/summary` | public | Library totals by kind and system |
+| `GET /api/library/search-text` | admin or MCP | `q`, `limit`: passages from the books' text |
+| `GET /api/library/:id/link` | admin | Links to the file and its text that work for 30 minutes |
+| `GET /api/library/:id/file` | admin or link | The file, with byte ranges; `download=1` to save it |
+| `GET /api/library/:id/text` | admin, MCP or link | `offset`, `length` (max 200,000): a slice of the text; `download=1` for the whole `.md` |
 | `GET /api/sources/info` | admin | Service account email, whether the SFTP key is present, the local root |
 | `GET`, `POST /api/sources`, `PUT`, `DELETE /api/sources/:id` | admin | Manage sources |
 | `POST /api/sources/:id/test` | admin | List the source without changing anything; SFTP also returns the host key fingerprint |
@@ -116,6 +159,10 @@ cd ../web
 npm ci
 npm start              # http://localhost:4200, proxies /api and /files to the API on port 3000
 npm test
+
+cd ../mcp
+npm ci
+npm test               # the MCP tools against a fake API
 ```
 
 ## Backups

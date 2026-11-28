@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { LibraryFacets, LibraryItem, LibraryItemEdit, LibraryList, LibraryQuery } from '../models/library.model';
+import { FileLink, LibraryFacets, LibraryItem, LibraryItemEdit, LibraryList, LibraryQuery, TextSlice } from '../models/library.model';
 
 /**
  * Talks to the library routes: the public list and item page, and the admin item actions.
@@ -66,5 +66,20 @@ export class LibraryService {
    */
   keepBoth(id: string): Observable<LibraryItem> {
     return this.http.post<LibraryItem>(`/api/library/${encodeURIComponent(id)}/keep-both`, {});
+  }
+
+  /**
+   * Gets short lived links to open the item's file and text. Needs the admin login unless files are public.
+   */
+  link(id: string): Observable<FileLink> {
+    return this.http.get<FileLink>(`/api/library/${encodeURIComponent(id)}/link`);
+  }
+
+  /**
+   * Reads a slice of the item's text, using the token from link().
+   */
+  text(id: string, token: string, offset = 0, length = 50_000): Observable<TextSlice> {
+    const params = new HttpParams().set('t', token).set('offset', String(offset)).set('length', String(length));
+    return this.http.get<TextSlice>(`/api/library/${encodeURIComponent(id)}/text`, { params });
   }
 }

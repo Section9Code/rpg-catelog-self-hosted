@@ -90,3 +90,26 @@ export interface LibraryItemEdit {
   publisher: string;
   author: string;
 }
+
+/** Short lived links to open an item's file and text, from GET /api/library/:id/link. */
+export interface FileLink {
+  file_url: string;
+  download_url: string;
+  text_download_url: string | null;
+  /** Token for the text route. */
+  text_token: string;
+  mime_type: string;
+  file_name: string;
+  has_text: boolean;
+  text_length: number;
+}
+
+/** One slice of an item's text. */
+export interface TextSlice {
+  id: string;
+  title: string;
+  offset: number;
+  length: number;
+  total: number;
+  text: string;
+}

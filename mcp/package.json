@@ -1,0 +1,27 @@
+{
+  "name": "rpg-catalog-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read only MCP server for the RPG catalog",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/http.js",
+    "start:stdio": "node dist/stdio.js",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "express": "5.3.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.11",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

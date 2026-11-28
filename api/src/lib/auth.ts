@@ -65,6 +65,48 @@ export function isAdmin(req: Request, secret: string): boolean {
 }
 
 /**
+ * Returns true for the admin, or for the read only MCP server presenting MCP_TOKEN.
+ * Readers see what the admin sees but can never change anything: every write route uses requireAdmin.
+ */
+export function isReader(req: Request, secret: string, mcpToken: string): boolean {
+  if (isAdmin(req, secret)) return true;
+  const token = readBearer(req);
+  return Boolean(mcpToken) && token !== null && safeEqual(token, mcpToken);
+}
+
+/** Claims of a short lived link to one library file. */
+interface FileTokenPayload {
+  role: 'file';
+  item: string;
+  exp: number;
+}
+
+/**
+ * Creates a token that opens one library item's file and text for a few minutes, so the
+ * PDF viewer, image tags and downloads can use plain URLs with range requests.
+ * It is never accepted as an admin token.
+ */
+export function createFileToken(secret: string, itemId: string, ttlMinutes = 30, now = Date.now()): string {
+  const payload: FileTokenPayload = { role: 'file', item: itemId, exp: now + ttlMinutes * 60_000 };
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  return `${body}.${sign(`file:${body}`, secret)}`;
+}
+
+/**
+ * Checks a file token for one item.
+ */
+export function verifyFileToken(token: string, secret: string, itemId: string, now = Date.now()): boolean {
+  const [body, signature] = token.split('.');
+  if (!body || !signature || !safeEqual(signature, sign(`file:${body}`, secret))) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(body, 'base64url').toString()) as FileTokenPayload;
+    return payload.role === 'file' && payload.item === itemId && typeof payload.exp === 'number' && payload.exp > now;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Express middleware that rejects requests without a valid admin token.
  */
 export function requireAdmin(secret: string) {

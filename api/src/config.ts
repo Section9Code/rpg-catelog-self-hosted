@@ -16,6 +16,10 @@ export interface AppConfig {
   tokenSecret: string;
   /** How long an admin session lasts, in hours. */
   tokenTtlHours: number;
+  /** Lets visitors who are not logged in open library files and their text. Off by default. */
+  readFilesPublic: boolean;
+  /** Shared secret of the read only MCP server. Empty turns reader access off. */
+  mcpToken: string;
   /** Settings for the PDF import pipeline. */
   pipeline: PipelineConfig;
 }
@@ -165,6 +169,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     adminPassword,
     tokenSecret: env['TOKEN_SECRET'] || adminPassword,
     tokenTtlHours: Number(env['TOKEN_TTL_HOURS'] ?? 24 * 7),
+    readFilesPublic: env['READ_FILES_PUBLIC']?.trim().toLowerCase() === 'true',
+    mcpToken: mcpToken(env),
     pipeline: loadPipelineConfig(env),
   };
+}
+
+/**
+ * Reads MCP_TOKEN, refusing one too short to be a real secret.
+ */
+function mcpToken(env: NodeJS.ProcessEnv): string {
+  const token = readSecret(env, 'MCP_TOKEN');
+  if (token && token.length < 24) throw new Error('MCP_TOKEN must be at least 24 characters. Make one with: openssl rand -hex 32');
+  return token;
 }

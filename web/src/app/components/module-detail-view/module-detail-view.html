@@ -54,6 +54,9 @@
             }
           </div>
 
+          @if (isAdmin() && libraryItemId()) {
+            <a [routerLink]="['/library', libraryItemId(), 'read']" class="float-right ml-2 text-sm font-medium px-4 py-2 rounded-lg border border-[var(--color-border)] text-[var(--color-ink-light)] hover:text-[var(--color-wine)] hover:border-[var(--color-wine)]">Read the book</a>
+          }
           @if (isAdmin()) {
             <a [routerLink]="['/admin/modules', m.id]" class="float-right text-sm font-medium px-4 py-2 rounded-lg border border-[var(--color-border)] text-[var(--color-ink-light)] hover:text-[var(--color-wine)] hover:border-[var(--color-wine)]">Edit</a>
           }

@@ -22,6 +22,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/library-list/library-list').then((m) => m.LibraryListPage),
   },
   {
+    path: 'library/:id/read',
+    title: 'Read | RPG Catalog',
+    loadComponent: () => import('./pages/library-reader/library-reader').then((m) => m.LibraryReaderPage),
+  },
+  {
     path: 'library/:id',
     title: 'Library item | RPG Catalog',
     loadComponent: () => import('./pages/library-item/library-item').then((m) => m.LibraryItemPage),

@@ -1,0 +1,9 @@
+<div class="panel">
+  <pre tabindex="0" aria-label="Text of the book" class="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-[var(--color-ink)] max-h-[75vh] overflow-y-auto">{{ text() }}</pre>
+  @if (hasMore()) {
+    <div class="mt-4 flex items-center gap-3">
+      <button type="button" class="btn-secondary" [disabled]="loading()" (click)="more.emit()">{{ loading() ? 'Loading...' : 'Load more' }}</button>
+      <span class="text-xs text-[var(--color-ink-muted)]">{{ percent() }}% shown</span>
+    </div>
+  }
+</div>

@@ -35,6 +35,9 @@ export class ModuleDetailViewComponent {
     return imageUrl(m.cover_image || m.cover_image_thumb);
   });
 
+  /** The library item the module came from, for the Read the book link. */
+  protected readonly libraryItemId = computed(() => (this.mod() as GameModule & { library_item_id?: string }).library_item_id ?? null);
+
   protected readonly formatLabel = formatLabel;
 
   /**

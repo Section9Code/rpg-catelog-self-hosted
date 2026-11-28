@@ -39,4 +39,12 @@ describe('LibraryService', () => {
     service.keepBoth('abc').subscribe();
     http.expectOne({ method: 'POST', url: '/api/library/abc/keep-both' }).flush({});
   });
+
+  it('gets file links and text slices', () => {
+    service.link('abc').subscribe();
+    http.expectOne('/api/library/abc/link').flush({});
+    service.text('abc', 'tok', 100, 10).subscribe();
+    const req = http.expectOne((r) => r.url === '/api/library/abc/text');
+    expect([req.request.params.get('t'), req.request.params.get('offset'), req.request.params.get('length')]).toEqual(['tok', '100', '10']);
+  });
 });

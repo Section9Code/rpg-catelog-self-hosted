@@ -375,4 +375,34 @@ export class LibraryRepository {
       .toArray();
     return { systems, folders: rows.map((r) => r._id) };
   }
+
+  /**
+   * Finds the items whose text best matches a search, through the text index, with their markdown.
+   * Hidden items are left out.
+   */
+  async searchText(query: string, limit = 20): Promise<LibraryItemDoc[]> {
+    return this.items
+      .find(
+        { $text: { $search: query }, missing: { $ne: true }, merged_into: { $exists: false } },
+        { projection: { score: { $meta: 'textScore' } }, sort: { score: { $meta: 'textScore' } }, limit },
+      )
+      .toArray();
+  }
+
+  /**
+   * Counts visible items by kind and by system, for the catalog totals.
+   */
+  async summary(): Promise<{ total: number; by_kind: Record<string, number>; by_system: Record<string, number> }> {
+    const visible = { missing: { $ne: true }, merged_into: { $exists: false } };
+    const [kinds, systems] = await Promise.all([
+      this.items.aggregate<{ _id: string; n: number }>([{ $match: visible }, { $group: { _id: '$kind', n: { $sum: 1 } } }]).toArray(),
+      this.items
+        .aggregate<{ _id: string | null; n: number }>([{ $match: visible }, { $group: { _id: '$system', n: { $sum: 1 } } }])
+        .toArray(),
+    ]);
+    const byKind = Object.fromEntries(kinds.map((k) => [k._id, k.n]));
+    const bySystem: Record<string, number> = {};
+    for (const row of systems) bySystem[row._id || 'Unknown'] = (bySystem[row._id || 'Unknown'] ?? 0) + row.n;
+    return { total: kinds.reduce((sum, k) => sum + k.n, 0), by_kind: byKind, by_system: bySystem };
+  }
 }

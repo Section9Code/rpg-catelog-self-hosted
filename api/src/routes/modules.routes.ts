@@ -1,5 +1,5 @@
 import { Router, type Request } from 'express';
-import { isAdmin, requireAdmin } from '../lib/auth.js';
+import { isReader, requireAdmin } from '../lib/auth.js';
 import { HttpError } from '../lib/http-error.js';
 import { isValidModuleId } from '../lib/module-id.js';
 import { buildModuleFilter, parseModuleFilters, parseSearchOptions } from '../lib/module-query.js';
@@ -42,7 +42,7 @@ export function modulesRouter({ config, files, modules, library, pipeline }: Rou
 
   router.get('/', async (req, res) => {
     const query = req.query as Record<string, unknown>;
-    const filter = buildModuleFilter(parseModuleFilters(query, isAdmin(req, config.tokenSecret)));
+    const filter = buildModuleFilter(parseModuleFilters(query, isReader(req, config.tokenSecret, config.mcpToken)));
     res.json(await modules.search(filter, parseSearchOptions(query)));
   });
 
@@ -51,7 +51,7 @@ export function modulesRouter({ config, files, modules, library, pipeline }: Rou
   });
 
   router.get('/:id', async (req, res) => {
-    const found = await modules.get(readId(req), isAdmin(req, config.tokenSecret));
+    const found = await modules.get(readId(req), isReader(req, config.tokenSecret, config.mcpToken));
     if (!found) throw new HttpError(404, 'Module not found');
     res.json(found);
   });

@@ -1,0 +1,33 @@
+<div class="flex flex-wrap items-center gap-3 mb-4">
+  <button type="button" class="btn-secondary btn-small" [disabled]="shown() <= 1" (click)="go(shown() - 1)">
+    <span aria-hidden="true">&larr;</span> Previous page
+  </button>
+  <label for="pdf-page" class="text-sm text-[var(--color-ink-light)]">Page</label>
+  <input
+    id="pdf-page"
+    type="number"
+    min="1"
+    [attr.max]="pageCount() || null"
+    [value]="shown() || page()"
+    (change)="onPageInput($event)"
+    class="field-input !w-20"
+  />
+  <span class="text-sm text-[var(--color-ink-light)]">of {{ pageCount() || '...' }}</span>
+  <button type="button" class="btn-secondary btn-small" [disabled]="!pageCount() || shown() >= pageCount()" (click)="go(shown() + 1)">
+    Next page <span aria-hidden="true">&rarr;</span>
+  </button>
+</div>
+<p class="sr-only" aria-live="polite">
+  @if (status() === 'ready') {
+    Showing page {{ shown() }} of {{ pageCount() }}
+  }
+</p>
+@if (status() === 'loading') {
+  <p class="text-sm text-[var(--color-ink-muted)]" role="status">Opening the PDF...</p>
+}
+@if (status() === 'error') {
+  <p class="text-sm text-red-800">The PDF could not be shown: {{ error() }}</p>
+}
+<div class="overflow-x-auto rounded-lg border border-[var(--color-border)] bg-white">
+  <canvas #canvas role="img" [attr.aria-label]="'Page ' + (shown() || page()) + (title() ? ' of ' + title() : '') + '. The Text tab has the words.'" class="block mx-auto"></canvas>
+</div>
