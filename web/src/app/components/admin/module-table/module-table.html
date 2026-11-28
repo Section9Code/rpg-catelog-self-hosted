@@ -1,0 +1,50 @@
+@if (modules().length === 0) {
+  <p class="text-sm text-[var(--color-ink-muted)] py-8 text-center">No modules found.</p>
+} @else {
+  <div class="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]">
+    <table class="min-w-full text-sm">
+      <caption class="sr-only">Modules</caption>
+      <thead class="bg-[var(--color-parchment-dark)] text-left text-xs uppercase tracking-wider text-[var(--color-ink-light)]">
+        <tr>
+          <th scope="col" class="px-4 py-3">Module</th>
+          <th scope="col" class="px-4 py-3">System</th>
+          <th scope="col" class="px-4 py-3">Type</th>
+          <th scope="col" class="px-4 py-3">Published</th>
+          <th scope="col" class="px-4 py-3 text-right">Added</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[var(--color-border-light)]">
+        @for (mod of modules(); track mod.id) {
+          <tr>
+            <td class="px-4 py-3">
+              <a [routerLink]="['/admin/modules', mod.id]" class="font-medium text-[var(--color-ink)] hover:text-[var(--color-wine)]">{{ mod.module_name }}</a>
+              <div class="text-xs text-[var(--color-ink-muted)]">{{ mod.publisher }}</div>
+            </td>
+            <td class="px-4 py-3 text-[var(--color-ink-light)]">{{ mod.system }}</td>
+            <td class="px-4 py-3 text-[var(--color-ink-light)]">{{ formatLabel(mod.adventure_type) }}</td>
+            <td class="px-4 py-3">
+              @if (readonly()) {
+                <span class="text-xs text-[var(--color-ink-light)]">{{ mod.active ? 'Yes' : 'No' }}</span>
+              } @else {
+              <label class="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  class="w-4 h-4 accent-[var(--color-wine)]"
+                  [checked]="mod.active"
+                  [disabled]="busyIds().has(mod.id)"
+                  (change)="publishChange.emit({ id: mod.id, active: $any($event.target).checked })"
+                />
+                <span class="sr-only">Publish {{ mod.module_name }}</span>
+                <span aria-hidden="true" class="text-xs text-[var(--color-ink-light)]">{{ mod.active ? 'Yes' : 'No' }}</span>
+              </label>
+              }
+            </td>
+            <td class="px-4 py-3 text-right text-[var(--color-ink-muted)]">
+              <time [attr.datetime]="mod.created_at">{{ mod.created_at | date: 'mediumDate' }}</time>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

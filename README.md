@@ -8,7 +8,9 @@ This is being built in stages. What is here now:
 - **Web app** (`web/`): Angular 21 with Tailwind, served by nginx. Home page with totals and the newest modules, a filtered and paged module list (filters live in the URL, so searches can be bookmarked), and the full module page with spoiler sections hidden until asked. Passes axe checks for WCAG 2.1 AA.
 - **Docker Compose** with MongoDB, the API and the web app. Only the web container publishes a port; nginx proxies `/api` and `/files` to the API.
 
-Coming next: the admin pages (login, module list, editor, import), the PDF import pipeline (Docling, first pass, batch extraction), Google Drive and SFTP sources, the in-app reader and the read-only MCP server.
+- **Admin area** at `/admin` (log in with `ADMIN_PASSWORD`): dashboard, module list with search and a publish switch per row, the 7 tab editor (details, characters, locations, hooks, rumours, GM notes, raw JSON) with cover upload and delete, and an import page for the CLI's JSON files. Fields you change by hand are recorded, so later automatic extraction leaves them alone. A logged in admin also gets an Edit link on every public module page.
+
+Coming next: the PDF import pipeline (Docling, first pass, batch extraction), Google Drive and SFTP sources, the in-app reader and the read-only MCP server.
 
 ## Run it
 
@@ -19,7 +21,7 @@ docker compose up -d --build
 
 Open http://localhost:8080 (set `WEB_PORT` in `.env` to use another port).
 
-Load the three example modules (only when the catalog is empty). They arrive unpublished; until the admin pages land, publish one with the API (see below):
+Load the three example modules (only when the catalog is empty). They arrive unpublished; publish them from Admin, Modules:
 
 ```bash
 docker compose exec api npm run seed
@@ -41,7 +43,7 @@ All routes are under `/api` and return JSON. Admin routes need `Authorization: B
 | --- | --- | --- |
 | `GET /api/health` | public | Pings MongoDB |
 | `POST /api/auth/login` | public | `{ password }` gives `{ token }` (valid 7 days by default) |
-| `GET /api/modules` | public | Search: `search`, `system`, `systemFamily`, `adventureType`, `themes` (comma list), `levelMin`, `levelMax`, `author`, `publisher`, `estimatedSessions`, `sort` (`newest`, `oldest`, `name`), `page`, `pageSize` (max 100). Admins can add `includeInactive=true` |
+| `GET /api/modules` | public | Search: `search`, `system`, `systemFamily`, `adventureType`, `themes` (comma list), `levelMin`, `levelMax`, `author`, `publisher`, `estimatedSessions`, `sort` (`newest`, `oldest`, `name`), `page`, `pageSize` (max 100). Admins can add `includeInactive=true`, or `active=true` or `false` to list only published or unpublished |
 | `GET /api/modules/recent` | public | 6 newest published modules |
 | `GET /api/modules/:id` | public | One module; unpublished ones only for admins |
 | `POST /api/modules` | admin | Create; id comes from the name; 409 if taken |

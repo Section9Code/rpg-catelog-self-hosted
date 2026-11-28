@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './services/auth.guard';
 
 /**
  * App routes. Every page is lazy loaded.
@@ -14,6 +15,38 @@ export const routes: Routes = [
     path: 'modules/:id',
     title: 'Module | RPG Catalog',
     loadComponent: () => import('./pages/module-detail/module-detail').then((m) => m.ModuleDetailPage),
+  },
+  {
+    path: 'admin/login',
+    title: 'Log in | RPG Catalog',
+    loadComponent: () => import('./pages/admin/login/login').then((m) => m.LoginPage),
+  },
+  {
+    path: 'admin',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/admin/shell/admin-shell').then((m) => m.AdminShellPage),
+    children: [
+      {
+        path: '',
+        title: 'Dashboard | RPG Catalog admin',
+        loadComponent: () => import('./pages/admin/dashboard/dashboard').then((m) => m.DashboardPage),
+      },
+      {
+        path: 'modules',
+        title: 'Modules | RPG Catalog admin',
+        loadComponent: () => import('./pages/admin/modules/admin-modules').then((m) => m.AdminModulesPage),
+      },
+      {
+        path: 'modules/:id',
+        title: 'Edit module | RPG Catalog admin',
+        loadComponent: () => import('./pages/admin/module-editor/module-editor').then((m) => m.ModuleEditorPage),
+      },
+      {
+        path: 'import',
+        title: 'Import | RPG Catalog admin',
+        loadComponent: () => import('./pages/admin/import/import').then((m) => m.ImportPage),
+      },
+    ],
   },
   {
     path: '**',

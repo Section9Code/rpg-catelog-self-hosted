@@ -1,0 +1,46 @@
+<section class="space-y-4" aria-labelledby="import-heading">
+  <h2 id="import-heading" class="font-serif text-xl font-semibold text-[var(--color-ink)]">Import from the extraction CLI</h2>
+  <p class="text-sm text-[var(--color-ink-light)]">
+    Pick or drop the CLI's <code>name.json</code> files, with their <code>name.png</code> covers if you have them.
+    Imported modules start unpublished. Modules that already exist are skipped.
+  </p>
+  <div
+    (dragover)="onDragOver($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="onDrop($event)"
+    [attr.data-dragging]="dragging()"
+    class="rounded-xl border-2 border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center data-[dragging=true]:border-[var(--color-wine)]"
+  >
+    <label for="import-files" class="field-label text-sm">Choose files, or drop them here</label>
+    <input
+      id="import-files"
+      type="file"
+      multiple
+      accept=".json,application/json,image/png,image/jpeg,image/webp"
+      [disabled]="busy()"
+      (change)="onPick($event)"
+      class="mx-auto block text-sm text-[var(--color-ink-light)] file:mr-3 file:rounded-lg file:border file:border-[var(--color-border)] file:bg-[var(--color-parchment-dark)] file:px-4 file:py-2 file:text-sm file:font-medium"
+    />
+  </div>
+  <div aria-live="polite">
+    @if (note(); as n) {
+      <p class="text-sm text-red-800">{{ n }}</p>
+    }
+    @if (busy()) {
+      <p class="text-sm text-[var(--color-ink-muted)]">Importing...</p>
+    }
+  </div>
+  @if (results().length > 0) {
+    <ul class="divide-y divide-[var(--color-border-light)] rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]" aria-label="Import results">
+      @for (r of results(); track r.name) {
+        <li class="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+          <span class="text-[var(--color-ink)]">{{ r.name }}</span>
+          <span
+            [attr.data-status]="r.status"
+            class="text-xs font-semibold uppercase tracking-wider data-[status=imported]:text-emerald-800 data-[status=skipped]:text-[var(--color-ink-light)] data-[status=failed]:text-red-800"
+          >{{ r.status }}@if (r.message) {<span class="ml-2 normal-case font-normal tracking-normal">{{ r.message }}</span>}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>

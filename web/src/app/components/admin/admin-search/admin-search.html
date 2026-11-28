@@ -1,0 +1,15 @@
+<form [formGroup]="form" (ngSubmit)="submit()" role="search" aria-label="Search modules" class="flex flex-col sm:flex-row gap-3 items-end">
+  <div class="flex-1 w-full">
+    <label for="admin-search" class="field-label">Search</label>
+    <input id="admin-search" type="search" class="field-input" formControlName="search" placeholder="Name, author, publisher, system or theme" />
+  </div>
+  <div>
+    <label for="admin-status" class="field-label">Show</label>
+    <select id="admin-status" class="field-input" formControlName="status" (change)="submit()">
+      <option value="all">All modules</option>
+      <option value="published">Published</option>
+      <option value="unpublished">Not published</option>
+    </select>
+  </div>
+  <button type="submit" class="btn-primary">Search</button>
+</form>

@@ -1,0 +1,12 @@
+<section class="panel space-y-3" aria-labelledby="cover-heading">
+  <h2 id="cover-heading" class="font-serif text-lg font-semibold text-[var(--color-ink)]">Cover</h2>
+  <div class="relative aspect-[3/4] w-full max-w-48 overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-parchment-dark)]">
+    <img [ngSrc]="cover()" fill alt="Current cover" class="object-cover" />
+  </div>
+  <label for="cover-file" class="field-label">Replace cover (PNG, JPEG or WebP, up to 10 MB)</label>
+  <input id="cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" [disabled]="busy()" (change)="onPick($event)"
+         class="block w-full text-sm text-[var(--color-ink-light)] file:mr-3 file:rounded-lg file:border file:border-[var(--color-border)] file:bg-[var(--color-card)] file:px-4 file:py-2 file:text-sm file:font-medium file:text-[var(--color-ink-light)]" />
+  @if (busy()) {
+    <p class="text-xs text-[var(--color-ink-muted)]" role="status">Uploading...</p>
+  }
+</section>

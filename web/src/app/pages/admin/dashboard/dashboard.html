@@ -1,0 +1,22 @@
+<div class="max-w-6xl mx-auto px-6 lg:px-8 py-10 space-y-8">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)]">Dashboard</h1>
+    <div class="flex gap-3">
+      <a routerLink="/admin/import" class="btn-secondary">Import</a>
+      <a routerLink="/admin/modules/new" class="btn-primary">New module</a>
+    </div>
+  </div>
+  @if (data(); as d) {
+    <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="panel"><dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">Modules</dt><dd class="font-serif text-3xl font-semibold">{{ d.total }}</dd></div>
+      <div class="panel"><dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">Published</dt><dd class="font-serif text-3xl font-semibold">{{ d.published }}</dd></div>
+      <div class="panel"><dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">Not published</dt><dd class="font-serif text-3xl font-semibold">{{ d.total - d.published }}</dd></div>
+    </dl>
+    <section aria-labelledby="recent-heading" class="space-y-3">
+      <h2 id="recent-heading" class="font-serif text-xl font-semibold text-[var(--color-ink)]">Newest modules</h2>
+      <app-module-table [modules]="d.recent" [readonly]="true" />
+    </section>
+  } @else {
+    <p class="text-sm text-[var(--color-ink-muted)]" role="status">Loading...</p>
+  }
+</div>

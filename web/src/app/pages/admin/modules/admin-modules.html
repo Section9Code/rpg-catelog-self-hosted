@@ -1,0 +1,15 @@
+<div class="max-w-6xl mx-auto px-6 lg:px-8 py-10 space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)]">Modules</h1>
+    <a routerLink="/admin/modules/new" class="btn-primary">New module</a>
+  </div>
+  <app-admin-search [current]="current()" (searchChange)="onSearch($event)" />
+  <p class="text-sm text-[var(--color-ink-light)] min-h-5" role="status">{{ message() }}</p>
+  @if (result(); as r) {
+    <p class="text-sm text-[var(--color-ink-muted)]">{{ r.total }} module{{ r.total === 1 ? '' : 's' }}</p>
+    <app-module-table [modules]="r.items" [busyIds]="busyIds()" (publishChange)="onPublish($event)" />
+    <app-pager [page]="page()" [pageSize]="pageSize" [total]="r.total" (pageChange)="onPage($event)" />
+  } @else {
+    <p class="text-sm text-[var(--color-ink-muted)]">Loading...</p>
+  }
+</div>

@@ -16,6 +16,12 @@ describe('parseModuleFilters', () => {
     expect(parseModuleFilters({ includeInactive: 'true' }, true).includeInactive).toBe(true);
   });
 
+  it('lets admins list only unpublished modules', () => {
+    expect(parseModuleFilters({ active: 'false' }, true).active).toBe(false);
+    expect(parseModuleFilters({ active: 'false' }, false).active).toBeUndefined();
+    expect(buildModuleFilter({ active: false })).toEqual({ active: false });
+  });
+
   it('ignores repeated params given as arrays', () => {
     expect(parseModuleFilters({ system: ['a', 'b'] }, false).system).toBeUndefined();
   });

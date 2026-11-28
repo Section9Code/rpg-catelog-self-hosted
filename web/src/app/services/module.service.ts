@@ -27,6 +27,8 @@ export interface SearchOptions {
   pageSize?: number;
   /** Admin only: include unpublished modules. */
   includeInactive?: boolean;
+  /** Admin only: list only published (true) or only unpublished (false) modules. */
+  active?: boolean;
 }
 
 /** Editable module fields, as sent to POST and PUT. */
@@ -57,6 +59,7 @@ export function toSearchParams(filters: ModuleFilters, options: SearchOptions = 
   set('page', options.page);
   set('pageSize', options.pageSize);
   set('includeInactive', options.includeInactive ? true : undefined);
+  set('active', options.active);
   return params;
 }
 

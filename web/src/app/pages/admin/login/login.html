@@ -1,0 +1,4 @@
+<div class="max-w-6xl mx-auto px-6 py-20 flex flex-col items-center gap-6">
+  <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)]">Admin log in</h1>
+  <app-login-form [error]="error()" [busy]="busy()" (login)="onLogin($event)" />
+</div>

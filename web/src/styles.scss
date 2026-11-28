@@ -69,3 +69,28 @@ body {
 .skip-link:focus {
   top: 1rem;
 }
+
+/* Shared admin form styles */
+@layer components {
+  .field-label {
+    @apply block text-xs font-medium text-[var(--color-ink-light)] mb-1;
+  }
+  .field-input {
+    @apply w-full bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg px-3 py-2 text-sm text-[var(--color-ink)]
+      focus:outline-none focus:border-[var(--color-wine)] focus:ring-2 focus:ring-[var(--color-wine)]/20;
+  }
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--color-wine)] hover:bg-[var(--color-wine-light)] text-white rounded-lg text-sm font-medium
+      transition-colors disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 px-4 py-2 bg-[var(--color-card)] border border-[var(--color-border)] text-[var(--color-ink-light)]
+      hover:text-[var(--color-ink)] hover:border-[var(--color-ink-muted)] rounded-lg text-sm font-medium transition-colors;
+  }
+  .btn-danger {
+    @apply inline-flex items-center gap-2 px-4 py-2 bg-[var(--color-card)] border border-red-300 text-red-800 hover:bg-red-50 rounded-lg text-sm font-medium transition-colors;
+  }
+  .panel {
+    @apply bg-[var(--color-card)] border border-[var(--color-border)] rounded-xl p-5;
+  }
+}

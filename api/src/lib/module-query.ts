@@ -15,6 +15,8 @@ export interface ModuleFilters {
   estimatedSessions?: string;
   /** Admin only: include modules that are not active. */
   includeInactive?: boolean;
+  /** Admin only: list only published (true) or only unpublished (false) modules. */
+  active?: boolean;
 }
 
 /**
@@ -62,6 +64,7 @@ export function parseModuleFilters(query: Record<string, unknown>, admin: boolea
     publisher: readString(query['publisher']),
     estimatedSessions: readString(query['estimatedSessions']),
     includeInactive: admin && query['includeInactive'] === 'true',
+    active: admin && (query['active'] === 'true' || query['active'] === 'false') ? query['active'] === 'true' : undefined,
   };
 }
 
@@ -72,7 +75,8 @@ export function parseModuleFilters(query: Record<string, unknown>, admin: boolea
  */
 export function buildModuleFilter(filters: ModuleFilters): Filter<StoredModuleDoc> {
   const filter: Record<string, unknown> = {};
-  if (!filters.includeInactive) filter['active'] = true;
+  if (filters.active !== undefined) filter['active'] = filters.active;
+  else if (!filters.includeInactive) filter['active'] = true;
   if (filters.search) {
     const pattern = { $regex: escapeRegex(filters.search), $options: 'i' };
     filter['$or'] = ['module_name', 'publisher', 'author', 'system', 'themes'].map((field) => ({

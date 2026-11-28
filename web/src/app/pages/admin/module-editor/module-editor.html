@@ -1,0 +1,41 @@
+<div class="max-w-6xl mx-auto px-6 lg:px-8 py-10 space-y-6">
+  <a routerLink="/admin/modules" class="text-sm text-[var(--color-ink-muted)] hover:text-[var(--color-wine)]"><span aria-hidden="true">&larr;</span> All modules</a>
+
+  @switch (status()) {
+    @case ('loading') {
+      <p class="text-sm text-[var(--color-ink-muted)]" role="status">Loading...</p>
+    }
+    @case ('missing') {
+      <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)]">Module not found</h1>
+    }
+    @case ('ready') {
+      @let mod = module();
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)]">{{ mod ? mod.module_name : 'New module' }}</h1>
+        @if (mod) {
+          <div class="flex gap-3">
+            @if (mod.active) {
+              <a [routerLink]="['/modules', mod.id]" class="btn-secondary">View in catalog</a>
+            }
+            <button type="button" class="btn-danger" (click)="onDelete()">Delete</button>
+          </div>
+        }
+      </div>
+
+      <div aria-live="polite">
+        @if (message(); as m) {
+          <p [attr.data-kind]="m.kind" class="text-sm rounded-lg px-4 py-2 border data-[kind=ok]:border-emerald-300 data-[kind=ok]:bg-emerald-50 data-[kind=ok]:text-emerald-900 data-[kind=error]:border-red-300 data-[kind=error]:bg-red-50 data-[kind=error]:text-red-800">{{ m.text }}</p>
+        }
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-[1fr_16rem] gap-6 items-start">
+        <app-module-form [module]="mod" [saving]="saving()" (save)="onSave($event)" />
+        @if (mod) {
+          <app-cover-upload [coverPath]="mod.cover_image_thumb" [busy]="uploading()" (coverSelected)="onCover($event)" />
+        } @else {
+          <p class="panel text-sm text-[var(--color-ink-muted)]">Save the module first, then you can add its cover.</p>
+        }
+      </div>
+    }
+  }
+</div>

@@ -11,6 +11,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
-  /** Whether the viewer is logged in as admin, which shows the Admin link. */
+  /** Whether the viewer is logged in as admin: the last link is Admin, otherwise Log in. */
   readonly isAdmin = input(false);
 }

@@ -1,0 +1,339 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div role="tablist" aria-label="Module editor" class="flex flex-wrap border-b border-[var(--color-border)]">
+      @for (tab of tabs; track tab.id; let i = $index) {
+        <button
+          #tabButton
+          type="button"
+          role="tab"
+          [id]="'tab-' + tab.id"
+          [attr.aria-selected]="activeTab() === tab.id"
+          [attr.aria-controls]="'panel-' + tab.id"
+          [attr.tabindex]="activeTab() === tab.id ? 0 : -1"
+          (click)="selectTab(tab.id)"
+          (keydown)="onTabKeydown($event, i)"
+          [attr.data-active]="activeTab() === tab.id"
+          class="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]
+                 data-[active=true]:border-[var(--color-wine)] data-[active=true]:text-[var(--color-wine)]"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+    <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Save' }}</button>
+  </div>
+
+  <div aria-live="assertive">
+    @if (formError(); as err) {
+      <p class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{{ err }}</p>
+    }
+  </div>
+
+  <!-- Details -->
+  <div id="panel-details" role="tabpanel" aria-labelledby="tab-details" [hidden]="activeTab() !== 'details'" class="space-y-6">
+    <div class="panel flex items-center justify-between gap-4">
+      <div>
+        <p class="font-medium text-sm text-[var(--color-ink)]">Published</p>
+        <p class="text-xs text-[var(--color-ink-muted)]">Published modules appear in the public catalog.</p>
+      </div>
+      <label class="inline-flex items-center gap-2 text-sm text-[var(--color-ink)]">
+        <input type="checkbox" formControlName="active" class="w-5 h-5 accent-[var(--color-wine)]" />
+        Show in the catalog
+      </label>
+    </div>
+
+    @if (editedFields().size > 0) {
+      <p class="text-xs text-[var(--color-ink-muted)]">
+        Changed by hand, so automatic extraction will leave these alone:
+        @for (field of editedFields(); track field; let last = $last) {
+          <span class="font-medium text-[var(--color-ink-light)]">{{ formatLabel(field) }}</span>{{ last ? '' : ', ' }}
+        }
+      </p>
+    }
+
+    <fieldset class="panel grid grid-cols-1 md:grid-cols-2 gap-4">
+      <legend class="px-1 font-serif text-lg font-semibold text-[var(--color-ink)]">Basics</legend>
+      <div class="md:col-span-2">
+        <label for="f-name" class="field-label">Name (required)</label>
+        <input id="f-name" class="field-input" formControlName="module_name" required
+               [attr.aria-invalid]="form.controls.module_name.invalid && form.controls.module_name.touched" />
+      </div>
+      <div>
+        <label for="f-publisher" class="field-label">Publisher</label>
+        <input id="f-publisher" class="field-input" formControlName="publisher" />
+      </div>
+      <div>
+        <label for="f-author" class="field-label">Author</label>
+        <input id="f-author" class="field-input" formControlName="author" />
+      </div>
+      <div>
+        <label for="f-system" class="field-label">System</label>
+        <input id="f-system" class="field-input" formControlName="system" />
+      </div>
+      <div>
+        <label for="f-family" class="field-label">System family</label>
+        <select id="f-family" class="field-input" formControlName="system_family">
+          @for (f of systemFamilies; track f) {
+            <option [value]="f">{{ f }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="f-type" class="field-label">Adventure type</label>
+        <select id="f-type" class="field-input" formControlName="adventure_type">
+          @for (t of adventureTypes; track t) {
+            <option [value]="t">{{ formatLabel(t) }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="f-sessions" class="field-label">Estimated sessions</label>
+        <input id="f-sessions" class="field-input" formControlName="estimated_sessions" />
+      </div>
+      <div>
+        <label for="f-pages" class="field-label">Page count</label>
+        <input id="f-pages" type="number" min="0" class="field-input" formControlName="page_count" />
+      </div>
+      <fieldset formGroupName="level" class="grid grid-cols-3 gap-3 md:col-span-2">
+        <legend class="field-label">Level range</legend>
+        <div>
+          <label for="f-level-min" class="field-label">Lowest</label>
+          <input id="f-level-min" type="number" min="0" class="field-input" formControlName="min" />
+        </div>
+        <div>
+          <label for="f-level-max" class="field-label">Highest</label>
+          <input id="f-level-max" type="number" min="0" class="field-input" formControlName="max" />
+        </div>
+        <div>
+          <label for="f-level-display" class="field-label">Shown as</label>
+          <input id="f-level-display" class="field-input" formControlName="display" placeholder="1-3" />
+        </div>
+      </fieldset>
+      <div class="md:col-span-2">
+        <label for="f-summary" class="field-label">Summary (public)</label>
+        <textarea id="f-summary" rows="5" class="field-input" formControlName="summary"></textarea>
+      </div>
+    </fieldset>
+
+    <fieldset class="panel">
+      <legend class="px-1 font-serif text-lg font-semibold text-[var(--color-ink)]">Themes</legend>
+      <ul class="flex flex-wrap gap-2 mb-3" aria-label="Themes">
+        @for (theme of form.controls.themes.value; track theme) {
+          <li class="inline-flex items-center gap-1 bg-[var(--color-wine)]/10 text-[var(--color-wine)] text-xs font-medium rounded-md px-2 py-1">
+            {{ theme }}
+            <button type="button" (click)="removeTheme(theme)" [attr.aria-label]="'Remove theme ' + theme" class="ml-1 rounded px-1">&times;</button>
+          </li>
+        } @empty {
+          <li class="text-xs text-[var(--color-ink-muted)]">No themes yet</li>
+        }
+      </ul>
+      <div class="flex gap-2">
+        <label for="f-theme" class="sr-only">New theme</label>
+        <input #themeBox id="f-theme" class="field-input" placeholder="Add a theme and press Enter" (keydown)="onThemeKeydown($event, themeBox)" />
+        <button type="button" class="btn-secondary" (click)="addTheme(themeBox)">Add</button>
+      </div>
+    </fieldset>
+
+    <fieldset class="panel space-y-3" formArrayName="purchase_links">
+      <legend class="px-1 font-serif text-lg font-semibold text-[var(--color-ink)]">Purchase links</legend>
+      @for (link of form.controls.purchase_links.controls; track link; let i = $index) {
+        <div [formGroupName]="i" class="grid grid-cols-1 md:grid-cols-[1fr_2fr_auto_auto] gap-2 items-end">
+          <div>
+            <label [for]="'link-retailer-' + i" class="field-label">Retailer</label>
+            <input [id]="'link-retailer-' + i" class="field-input" formControlName="retailer" />
+          </div>
+          <div>
+            <label [for]="'link-url-' + i" class="field-label">URL (required)</label>
+            <input [id]="'link-url-' + i" type="url" class="field-input" formControlName="url" required />
+          </div>
+          <div>
+            <label [for]="'link-format-' + i" class="field-label">Format</label>
+            <select [id]="'link-format-' + i" class="field-input" formControlName="format">
+              @for (f of purchaseFormats; track f) {
+                <option [value]="f">{{ formatLabel(f) }}</option>
+              }
+            </select>
+          </div>
+          <button type="button" class="btn-danger" (click)="removeAt(form.controls.purchase_links, i)" [attr.aria-label]="'Remove purchase link ' + (i + 1)">Remove</button>
+        </div>
+      }
+      <button type="button" class="btn-secondary" (click)="addLink()">Add purchase link</button>
+    </fieldset>
+  </div>
+
+  <!-- Characters -->
+  <div id="panel-characters" role="tabpanel" aria-labelledby="tab-characters" [hidden]="activeTab() !== 'characters'" formArrayName="characters" class="space-y-4">
+    @for (c of form.controls.characters.controls; track c; let i = $index) {
+      <fieldset [formGroupName]="i" class="panel grid grid-cols-1 md:grid-cols-2 gap-3">
+        <legend class="px-1 font-serif text-lg font-semibold text-[var(--color-ink)]">{{ c.controls.name.value || 'New character' }}</legend>
+        <div>
+          <label [for]="'char-name-' + i" class="field-label">Name (required)</label>
+          <input [id]="'char-name-' + i" class="field-input" formControlName="name" required />
+        </div>
+        <div>
+          <label [for]="'char-location-' + i" class="field-label">Location</label>
+          <input [id]="'char-location-' + i" class="field-input" formControlName="location" />
+        </div>
+        <div>
+          <label [for]="'char-role-' + i" class="field-label">Role</label>
+          <select [id]="'char-role-' + i" class="field-input" formControlName="role">
+            @for (r of roles; track r) {
+              <option [value]="r">{{ formatLabel(r) }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label [for]="'char-alignment-' + i" class="field-label">Alignment</label>
+          <select [id]="'char-alignment-' + i" class="field-input" formControlName="alignment">
+            @for (a of alignments; track a) {
+              <option [value]="a">{{ formatLabel(a) }}</option>
+            }
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label [for]="'char-description-' + i" class="field-label">Description</label>
+          <textarea [id]="'char-description-' + i" rows="3" class="field-input" formControlName="description"></textarea>
+        </div>
+        <div class="md:col-span-2 flex justify-end">
+          <button type="button" class="btn-danger" (click)="removeAt(form.controls.characters, i)">Remove {{ c.controls.name.value || 'character' }}</button>
+        </div>
+      </fieldset>
+    } @empty {
+      <p class="text-sm text-[var(--color-ink-muted)]">No characters yet.</p>
+    }
+    <button type="button" class="btn-secondary" (click)="addCharacter()">Add character</button>
+  </div>
+
+  <!-- Locations -->
+  <div id="panel-locations" role="tabpanel" aria-labelledby="tab-locations" [hidden]="activeTab() !== 'locations'" formArrayName="adventure_locations" class="space-y-4">
+    @for (loc of form.controls.adventure_locations.controls; track loc; let i = $index) {
+      <fieldset [formGroupName]="i" class="panel grid grid-cols-1 md:grid-cols-2 gap-3">
+        <legend class="px-1 font-serif text-lg font-semibold text-[var(--color-ink)]">{{ loc.controls.name.value || 'New location' }}</legend>
+        <div>
+          <label [for]="'loc-name-' + i" class="field-label">Name (required)</label>
+          <input [id]="'loc-name-' + i" class="field-input" formControlName="name" required />
+        </div>
+        <div>
+          <label [for]="'loc-type-' + i" class="field-label">Type</label>
+          <select [id]="'loc-type-' + i" class="field-input" formControlName="type">
+            @for (t of locationTypes; track t) {
+              <option [value]="t">{{ formatLabel(t) }}</option>
+            }
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label [for]="'loc-description-' + i" class="field-label">Description</label>
+          <textarea [id]="'loc-description-' + i" rows="3" class="field-input" formControlName="description"></textarea>
+        </div>
+        <fieldset formArrayName="sub_locations" class="md:col-span-2 space-y-2 border-l-2 border-[var(--color-border)] pl-4">
+          <legend class="field-label">Sub locations</legend>
+          @for (sub of loc.controls.sub_locations.controls; track sub; let j = $index) {
+            <div [formGroupName]="j" class="grid grid-cols-1 md:grid-cols-[1fr_2fr_auto] gap-2 items-end">
+              <div>
+                <label [for]="'sub-name-' + i + '-' + j" class="field-label">Name (required)</label>
+                <input [id]="'sub-name-' + i + '-' + j" class="field-input" formControlName="name" required />
+              </div>
+              <div>
+                <label [for]="'sub-description-' + i + '-' + j" class="field-label">Description</label>
+                <input [id]="'sub-description-' + i + '-' + j" class="field-input" formControlName="description" />
+              </div>
+              <button type="button" class="btn-danger" (click)="removeAt(loc.controls.sub_locations, j)" [attr.aria-label]="'Remove sub location ' + (sub.controls.name.value || j + 1)">Remove</button>
+            </div>
+          }
+          <button type="button" class="btn-secondary" (click)="addSubLocation(i)">Add sub location</button>
+        </fieldset>
+        <div class="md:col-span-2 flex justify-end">
+          <button type="button" class="btn-danger" (click)="removeAt(form.controls.adventure_locations, i)">Remove {{ loc.controls.name.value || 'location' }}</button>
+        </div>
+      </fieldset>
+    } @empty {
+      <p class="text-sm text-[var(--color-ink-muted)]">No locations yet.</p>
+    }
+    <button type="button" class="btn-secondary" (click)="addLocation()">Add location</button>
+  </div>
+
+  <!-- Hooks -->
+  <div id="panel-hooks" role="tabpanel" aria-labelledby="tab-hooks" [hidden]="activeTab() !== 'hooks'" formArrayName="hooks" class="space-y-4">
+    @for (h of form.controls.hooks.controls; track h; let i = $index) {
+      <fieldset [formGroupName]="i" class="panel space-y-3">
+        <legend class="px-1 font-serif text-lg font-semibold text-[var(--color-ink)]">{{ h.controls.title.value || 'New hook' }}</legend>
+        <div>
+          <label [for]="'hook-title-' + i" class="field-label">Title</label>
+          <input [id]="'hook-title-' + i" class="field-input" formControlName="title" />
+        </div>
+        <div>
+          <label [for]="'hook-description-' + i" class="field-label">Description</label>
+          <textarea [id]="'hook-description-' + i" rows="3" class="field-input" formControlName="description"></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" class="btn-danger" (click)="removeAt(form.controls.hooks, i)">Remove {{ h.controls.title.value || 'hook' }}</button>
+        </div>
+      </fieldset>
+    } @empty {
+      <p class="text-sm text-[var(--color-ink-muted)]">No hooks yet.</p>
+    }
+    <button type="button" class="btn-secondary" (click)="addNote('hooks')">Add hook</button>
+  </div>
+
+  <!-- Rumours -->
+  <div id="panel-rumours" role="tabpanel" aria-labelledby="tab-rumours" [hidden]="activeTab() !== 'rumours'" formArrayName="rumours" class="space-y-4">
+    @for (r of form.controls.rumours.controls; track r; let i = $index) {
+      <fieldset [formGroupName]="i" class="panel space-y-3">
+        <legend class="px-1 font-serif text-lg font-semibold text-[var(--color-ink)]">Rumour {{ i + 1 }}</legend>
+        <div>
+          <label [for]="'rumour-text-' + i" class="field-label">Rumour (required)</label>
+          <textarea [id]="'rumour-text-' + i" rows="2" class="field-input" formControlName="text" required></textarea>
+        </div>
+        <label class="inline-flex items-center gap-2 text-sm text-[var(--color-ink)]">
+          <input type="checkbox" formControlName="is_true" class="w-4 h-4 accent-[var(--color-wine)]" />
+          This rumour is true
+        </label>
+        <div>
+          <label [for]="'rumour-notes-' + i" class="field-label">GM notes</label>
+          <input [id]="'rumour-notes-' + i" class="field-input" formControlName="notes" />
+        </div>
+        <div class="flex justify-end">
+          <button type="button" class="btn-danger" (click)="removeAt(form.controls.rumours, i)">Remove rumour {{ i + 1 }}</button>
+        </div>
+      </fieldset>
+    } @empty {
+      <p class="text-sm text-[var(--color-ink-muted)]">No rumours yet.</p>
+    }
+    <button type="button" class="btn-secondary" (click)="addRumour()">Add rumour</button>
+  </div>
+
+  <!-- GM -->
+  <div id="panel-gm" role="tabpanel" aria-labelledby="tab-gm" [hidden]="activeTab() !== 'gm'" class="space-y-6">
+    <div class="panel">
+      <label for="f-gm-summary" class="field-label">GM summary (spoilers)</label>
+      <textarea id="f-gm-summary" rows="6" class="field-input" formControlName="gm_summary"></textarea>
+    </div>
+    @for (list of [{ key: 'gm_notes', label: 'GM notes', one: 'note' }, { key: 'gm_adventure_notes', label: 'GM adventure notes', one: 'adventure note' }]; track list.key) {
+      @let notes = list.key === 'gm_notes' ? form.controls.gm_notes : form.controls.gm_adventure_notes;
+      <fieldset class="panel space-y-4" [formArrayName]="list.key">
+        <legend class="px-1 font-serif text-lg font-semibold text-[var(--color-ink)]">{{ list.label }}</legend>
+        @for (n of notes.controls; track n; let i = $index) {
+          <div [formGroupName]="i" class="space-y-2 border-l-2 border-[var(--color-border)] pl-4">
+            <div>
+              <label [for]="list.key + '-title-' + i" class="field-label">Title</label>
+              <input [id]="list.key + '-title-' + i" class="field-input" formControlName="title" />
+            </div>
+            <div>
+              <label [for]="list.key + '-description-' + i" class="field-label">Description</label>
+              <textarea [id]="list.key + '-description-' + i" rows="3" class="field-input" formControlName="description"></textarea>
+            </div>
+            <button type="button" class="btn-danger" (click)="removeAt(notes, i)">Remove {{ n.controls.title.value || list.one }}</button>
+          </div>
+        }
+        <button type="button" class="btn-secondary" (click)="addNote(list.key === 'gm_notes' ? 'gm_notes' : 'gm_adventure_notes')">Add {{ list.one }}</button>
+      </fieldset>
+    }
+  </div>
+
+  <!-- JSON -->
+  <div id="panel-json" role="tabpanel" aria-labelledby="tab-json" [hidden]="activeTab() !== 'json'" class="space-y-3">
+    <label for="f-json" class="field-label">Module JSON. Changes here replace the form when you leave this tab or save.</label>
+    <textarea id="f-json" rows="28" spellcheck="false" class="field-input font-mono text-xs" [value]="jsonText()" (input)="onJsonInput($event)"></textarea>
+    <button type="button" class="btn-secondary" (click)="formatJson()">Format JSON</button>
+  </div>
+</form>

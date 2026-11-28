@@ -1,0 +1,18 @@
+<nav aria-label="Admin" class="border-b border-[var(--color-border)] bg-[var(--color-card)]">
+  <div class="max-w-6xl mx-auto px-6 lg:px-8 flex items-center justify-between h-12">
+    <ul class="flex gap-6">
+      @for (link of links; track link.path) {
+        <li>
+          <a
+            [routerLink]="link.path"
+            routerLinkActive="!text-[var(--color-wine)] border-[var(--color-wine)]"
+            [routerLinkActiveOptions]="{ exact: link.exact }"
+            ariaCurrentWhenActive="page"
+            class="inline-block py-3 text-sm font-medium border-b-2 border-transparent text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
+          >{{ link.label }}</a>
+        </li>
+      }
+    </ul>
+    <button type="button" (click)="logout.emit()" class="text-sm font-medium text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]">Log out</button>
+  </div>
+</nav>

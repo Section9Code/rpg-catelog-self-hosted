@@ -18,16 +18,14 @@
         >
           Browse
         </a>
-        @if (isAdmin()) {
-          <a
-            routerLink="/admin"
-            routerLinkActive="!text-[var(--color-wine)]"
-            ariaCurrentWhenActive="page"
-            class="text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] transition-colors duration-200 text-sm font-medium"
-          >
-            Admin
-          </a>
-        }
+        <a
+          [routerLink]="isAdmin() ? '/admin' : '/admin/login'"
+          routerLinkActive="!text-[var(--color-wine)]"
+          ariaCurrentWhenActive="page"
+          class="text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] transition-colors duration-200 text-sm font-medium"
+        >
+          {{ isAdmin() ? 'Admin' : 'Log in' }}
+        </a>
       </nav>
     </div>
   </div>

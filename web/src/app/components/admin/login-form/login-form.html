@@ -1,0 +1,22 @@
+<form [formGroup]="form" (ngSubmit)="submit()" class="panel w-full max-w-sm space-y-4" novalidate>
+  <div>
+    <label for="admin-password" class="field-label">Admin password</label>
+    <input
+      #passwordBox
+      id="admin-password"
+      type="password"
+      autocomplete="current-password"
+      formControlName="password"
+      required
+      class="field-input"
+      [attr.aria-invalid]="!!error() || (form.controls.password.invalid && form.controls.password.touched)"
+      [attr.aria-describedby]="error() ? 'login-error' : null"
+    />
+  </div>
+  <div aria-live="assertive">
+    @if (error(); as message) {
+      <p id="login-error" class="text-sm text-red-800">{{ message }}</p>
+    }
+  </div>
+  <button type="submit" class="btn-primary w-full justify-center" [disabled]="busy()">{{ busy() ? 'Logging in...' : 'Log in' }}</button>
+</form>

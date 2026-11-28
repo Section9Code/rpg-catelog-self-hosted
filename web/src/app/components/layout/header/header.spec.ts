@@ -20,9 +20,9 @@ describe('HeaderComponent', () => {
     expect(el.querySelector('a[href="/modules"]')?.textContent).toContain('Browse');
   });
 
-  it('shows the Admin link only for admins', () => {
-    expect(render(false).querySelector('a[href="/admin"]')).toBeNull();
+  it('shows Log in to visitors and Admin to admins', () => {
+    expect(render(false).querySelector('a[href="/admin/login"]')?.textContent).toContain('Log in');
     TestBed.resetTestingModule();
-    expect(render(true).querySelector('a[href="/admin"]')).toBeTruthy();
+    expect(render(true).querySelector('a[href="/admin"]')?.textContent).toContain('Admin');
   });
 });

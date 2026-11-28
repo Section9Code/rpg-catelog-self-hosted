@@ -76,6 +76,11 @@ describe('GET /api/modules', () => {
     expect(res.body.total).toBe(3);
   });
 
+  it('lets admins list only unpublished modules', async () => {
+    const res = await request(env.app).get('/api/modules?active=false').set(...auth()).expect(200);
+    expect(res.body.items.map((m: { id: string }) => m.id)).toEqual(['hidden_draft']);
+  });
+
   it('ignores includeInactive for the public', async () => {
     const res = await request(env.app).get('/api/modules?includeInactive=true').expect(200);
     expect(res.body.total).toBe(2);
