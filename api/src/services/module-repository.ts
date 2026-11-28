@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Collection, Db, Filter, Sort } from 'mongodb';
-import type { SiteFilters, SiteSummary, StoredModule } from '../models/module.model.js';
+import type { FieldSource, FillStatus, SiteFilters, SiteSummary, StoredModule } from '../models/module.model.js';
 import { ALLOWED_KEYS, type ModuleInput } from '../lib/module-validator.js';
 import { generateModuleId } from '../lib/module-id.js';
 import { HttpError } from '../lib/http-error.js';
@@ -166,6 +166,76 @@ export class ModuleRepository {
       { returnDocument: 'after' },
     );
     return updated ? toApiModule(updated) : null;
+  }
+
+  /**
+   * Merges a full extraction into a live module. Fields in edited_fields keep the hand edited value,
+   * every other listed field takes the extracted value and is marked with the given source.
+   * fill_status becomes complete. The id and active flag never change. Returns null when there is no such module.
+   */
+  async applyExtraction(
+    id: string,
+    data: Record<string, unknown>,
+    fields: readonly string[],
+    source: FieldSource = 'llm',
+  ): Promise<ApiModule | null> {
+    const existing = await this.modules.findOne({ _id: id });
+    if (!existing) return null;
+    const locked = new Set(existing.edited_fields ?? []);
+    const sources = { ...(existing.field_sources ?? {}) };
+    const set: Record<string, unknown> = {};
+    for (const key of fields) {
+      if (locked.has(key) || key === 'active' || !(key in data)) continue;
+      set[key] = data[key];
+      sources[key] = source;
+    }
+    const updated = await this.modules.findOneAndUpdate(
+      { _id: id },
+      { $set: { ...set, field_sources: sources, fill_status: 'complete', updated_at: this.now() } },
+      { returnDocument: 'after' },
+    );
+    return updated ? toApiModule(updated) : null;
+  }
+
+  /**
+   * Removes a field from edited_fields, so the next extraction may fill it again. The value stays.
+   * Returns null when there is no such module.
+   */
+  async unlockField(id: string, field: string): Promise<ApiModule | null> {
+    const updated = await this.modules.findOneAndUpdate(
+      { _id: id },
+      { $pull: { edited_fields: field }, $set: { updated_at: this.now() } },
+      { returnDocument: 'after' },
+    );
+    return updated ? toApiModule(updated) : null;
+  }
+
+  /**
+   * Sets fill_status, for example back to quick when a re-extraction is queued.
+   */
+  async setFillStatus(id: string, fillStatus: FillStatus): Promise<void> {
+    await this.modules.updateOne({ _id: id }, { $set: { fill_status: fillStatus, updated_at: this.now() } });
+  }
+
+  /**
+   * Returns the systems and themes in use across all modules, for the first pass questions.
+   */
+  async vocabulary(): Promise<{ systems: string[]; themes: string[] }> {
+    const [systems, themes] = await Promise.all([
+      this.modules.distinct('system'),
+      this.modules
+        .aggregate<{ _id: string }>([
+          { $unwind: '$themes' },
+          { $group: { _id: '$themes', n: { $sum: 1 } } },
+          { $sort: { n: -1, _id: 1 } },
+          { $limit: 200 },
+        ])
+        .toArray(),
+    ]);
+    return {
+      systems: cleanStrings(systems as string[]),
+      themes: themes.map((t) => t._id).filter((t) => typeof t === 'string' && t.trim() !== ''),
+    };
   }
 
   /**

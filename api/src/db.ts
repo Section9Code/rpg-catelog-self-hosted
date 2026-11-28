@@ -1,5 +1,6 @@
 import { MongoClient, type Db } from 'mongodb';
 import type { StoredModuleDoc } from './services/module-repository.js';
+import type { ImportJobDoc, LibraryItemDoc } from './models/library.model.js';
 
 /** An open database connection plus the client that owns it. */
 export interface Database {
@@ -17,7 +18,7 @@ export async function connectDatabase(mongoUrl: string, dbName: string): Promise
 }
 
 /**
- * Creates the indexes the catalog searches rely on. Safe to call on every start up.
+ * Creates the indexes the catalog searches and the import pipeline rely on. Safe to call on every start up.
  */
 export async function ensureIndexes(db: Db): Promise<void> {
   await db.collection<StoredModuleDoc>('modules').createIndexes([
@@ -25,5 +26,16 @@ export async function ensureIndexes(db: Db): Promise<void> {
     { key: { system_family: 1, system: 1 }, name: 'system' },
     { key: { themes: 1 }, name: 'themes' },
     { key: { 'level.min': 1, 'level.max': 1 }, name: 'level' },
+  ]);
+  await db.collection<LibraryItemDoc>('library_items').createIndexes([
+    { key: { sha256: 1 }, name: 'sha256', unique: true },
+    { key: { kind: 1, created_at: -1 }, name: 'kind_created' },
+    { key: { module_id: 1 }, name: 'module_id', sparse: true },
+  ]);
+  await db.collection<ImportJobDoc>('import_jobs').createIndexes([
+    { key: { status: 1, created_at: 1 }, name: 'status_created' },
+    { key: { created_at: -1 }, name: 'created' },
+    { key: { batch_id: 1 }, name: 'batch_id', sparse: true },
+    { key: { module_id: 1 }, name: 'module_id', sparse: true },
   ]);
 }

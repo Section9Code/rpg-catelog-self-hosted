@@ -25,10 +25,35 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
       TOKEN_SECRET: ${TOKEN_SECRET:?Set TOKEN_SECRET in .env}
       TOKEN_TTL_HOURS: ${TOKEN_TTL_HOURS:-168}
+      # PDF import pipeline. See .env.example for what each one does.
+      CONVERTER: ${CONVERTER:-docling}
+      DOCLING_URL: ${DOCLING_URL:-http://docling:5001}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
+      EXTRACT_PROVIDER: ${EXTRACT_PROVIDER:-}
+      EXTRACT_MODEL: ${EXTRACT_MODEL:-}
+      EXTRACT_EFFORT: ${EXTRACT_EFFORT:-high}
+      BATCH_INTERVAL_MINUTES: ${BATCH_INTERVAL_MINUTES:-30}
+      BATCH_POLL_MINUTES: ${BATCH_POLL_MINUTES:-5}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      QUICK_DECISION_MODEL: ${QUICK_DECISION_MODEL:-typesafe/jev-1.14}
+      QUICK_EXTRACT_MODEL: ${QUICK_EXTRACT_MODEL:-}
+      QUICK_MIN_CONFIDENCE: ${QUICK_MIN_CONFIDENCE:-0.6}
+      MODULE_MIN_PROBABILITY: ${MODULE_MIN_PROBABILITY:-0.7}
     volumes:
       - catalog-files:/data
       # Put CLI output folders in ./import, then: docker compose exec api npm run import -- /import
       - ./import:/import:ro
+
+  # Turns PDFs into markdown on this machine. A large image (several GB); the first conversion is slow
+  # while it warms up. Pin a tested tag in DOCLING_IMAGE once it works for you. On a host with an
+  # Nvidia GPU, use quay.io/docling-project/docling-serve-cu128 instead. Not needed with CONVERTER=mupdf:
+  # then run `docker compose up -d --scale docling=0`.
+  docling:
+    image: ${DOCLING_IMAGE:-quay.io/docling-project/docling-serve-cpu:latest}
+    restart: unless-stopped
+    environment:
+      DOCLING_SERVE_ENABLE_UI: "false"
 
   web:
     build: ./web

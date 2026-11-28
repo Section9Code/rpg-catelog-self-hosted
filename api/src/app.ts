@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import multer from 'multer';
 import type { Db } from 'mongodb';
@@ -9,7 +10,13 @@ import { authRouter } from './routes/auth.routes.js';
 import { modulesRouter } from './routes/modules.routes.js';
 import { metaRouter } from './routes/meta.routes.js';
 import { importRouter } from './routes/import.routes.js';
+import { pipelineRouter } from './routes/pipeline.routes.js';
 import type { RouteContext } from './routes/context.js';
+import { LibraryRepository } from './services/library-repository.js';
+import { Pipeline } from './pipeline/pipeline.js';
+import { DoclingConverter, MupdfConverter } from './pipeline/converter.js';
+import { QuickPassClient } from './pipeline/quick-pass.js';
+import { createExtractor } from './extract/index.js';
 
 /** What the app is built from. Tests pass their own database and data folder. */
 export interface AppDeps {
@@ -17,6 +24,27 @@ export interface AppDeps {
   config: AppConfig;
   files?: FileStore;
   modules?: ModuleRepository;
+  library?: LibraryRepository;
+  pipeline?: Pipeline;
+}
+
+/**
+ * Builds the import pipeline from the config: the chosen converter, the first pass when an
+ * OpenRouter key is set, and the extraction provider when its key is set.
+ */
+export function createPipeline(
+  config: AppConfig,
+  parts: { files: FileStore; modules: ModuleRepository; library: LibraryRepository },
+): Pipeline {
+  const p = config.pipeline;
+  const converter =
+    p.converter === 'mupdf'
+      ? new MupdfConverter()
+      : new DoclingConverter({ baseUrl: p.doclingUrl, timeoutMs: p.doclingTimeoutMinutes * 60_000 });
+  const quickPass = p.openrouterApiKey
+    ? new QuickPassClient({ apiKey: p.openrouterApiKey, decisionModel: p.quickDecisionModel, extractModel: p.quickExtractModel })
+    : null;
+  return new Pipeline({ ...parts, converter, quickPass, extractor: createExtractor(p), config: p });
 }
 
 /**
@@ -59,11 +87,16 @@ const errorHandler: ErrorRequestHandler = (err: unknown, _req, res, _next) => {
  * Builds the Express app with every route under /api and the stored files under /files.
  */
 export function createApp(deps: AppDeps): Express {
-  const ctx: RouteContext = {
+  const base = {
     db: deps.db,
     config: deps.config,
     files: deps.files ?? new FileStore(deps.config.dataDir),
     modules: deps.modules ?? new ModuleRepository(deps.db),
+    library: deps.library ?? new LibraryRepository(deps.db),
+  };
+  const ctx: RouteContext = {
+    ...base,
+    pipeline: deps.pipeline ?? createPipeline(deps.config, base),
   };
 
   const app = express();
@@ -82,15 +115,21 @@ export function createApp(deps: AppDeps): Express {
   app.use('/api/auth', authRouter(ctx));
   app.use('/api/modules', modulesRouter(ctx));
   app.use('/api/import', importRouter(ctx));
+  app.use('/api/import', pipelineRouter(ctx));
   app.use('/api', metaRouter(ctx));
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });
 
+  // Only cover images are public. Library files and uploads in the same volume stay private.
   app.use(
-    '/files',
-    express.static(ctx.files.root, { maxAge: '30d', fallthrough: false, dotfiles: 'deny', index: false }),
+    '/files/images',
+    express.static(path.join(ctx.files.root, 'images'), { maxAge: '30d', fallthrough: false, dotfiles: 'deny', index: false }),
   );
+
+  app.use('/files', (_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
 
   app.use(errorHandler);
   return app;

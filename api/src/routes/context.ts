@@ -2,6 +2,8 @@ import type { Db } from 'mongodb';
 import type { AppConfig } from '../config.js';
 import type { FileStore } from '../lib/files.js';
 import type { ModuleRepository } from '../services/module-repository.js';
+import type { LibraryRepository } from '../services/library-repository.js';
+import type { Pipeline } from '../pipeline/pipeline.js';
 
 /** Everything a router needs, passed in so tests can supply their own. */
 export interface RouteContext {
@@ -9,4 +11,6 @@ export interface RouteContext {
   config: AppConfig;
   files: FileStore;
   modules: ModuleRepository;
+  library: LibraryRepository;
+  pipeline: Pipeline;
 }

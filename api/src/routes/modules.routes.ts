@@ -4,6 +4,7 @@ import { HttpError } from '../lib/http-error.js';
 import { isValidModuleId } from '../lib/module-id.js';
 import { buildModuleFilter, parseModuleFilters, parseSearchOptions } from '../lib/module-query.js';
 import { normalizeModuleInput, pickModuleInput, validateModuleData, type ModuleInput } from '../lib/module-validator.js';
+import { EXTRACTED_FIELDS } from '../extract/prompt.js';
 import type { RouteContext } from './context.js';
 import { upload } from './upload.js';
 
@@ -35,7 +36,7 @@ function readId(req: Request): string {
 /**
  * Builds the module routes: public search and detail, plus admin create, edit, publish, delete and cover upload.
  */
-export function modulesRouter({ config, files, modules }: RouteContext): Router {
+export function modulesRouter({ config, files, modules, library, pipeline }: RouteContext): Router {
   const router = Router();
   const admin = requireAdmin(config.tokenSecret);
 
@@ -77,6 +78,9 @@ export function modulesRouter({ config, files, modules }: RouteContext): Router 
     const id = readId(req);
     if (!(await modules.remove(id))) throw new HttpError(404, 'Module not found');
     await files.deleteModuleFiles(id);
+    // The book stays in the library; it just no longer has a module.
+    await library.items.updateMany({ module_id: id }, { $unset: { module_id: '' } });
+    await library.jobs.updateMany({ module_id: id }, { $unset: { module_id: '' } });
     res.status(204).end();
   });
 
@@ -91,6 +95,22 @@ export function modulesRouter({ config, files, modules }: RouteContext): Router 
       throw new HttpError(400, 'Cover must be a PNG, JPEG, WebP or GIF image');
     }
     res.json(await modules.setCover(id, paths));
+  });
+
+  router.post('/:id/re-extract', admin, async (req, res) => {
+    const id = readId(req);
+    if (!(await modules.get(id, true))) throw new HttpError(404, 'Module not found');
+    res.status(202).json(await pipeline.reExtract(id));
+  });
+
+  router.post('/:id/unlock', admin, async (req, res) => {
+    const field: unknown = req.body?.field;
+    if (typeof field !== 'string' || !EXTRACTED_FIELDS.includes(field as (typeof EXTRACTED_FIELDS)[number])) {
+      throw new HttpError(400, '"field" must name a field the extraction fills');
+    }
+    const updated = await modules.unlockField(readId(req), field);
+    if (!updated) throw new HttpError(404, 'Module not found');
+    res.json(updated);
   });
 
   return router;
