@@ -1,5 +1,7 @@
 import { ImportJob, PipelineStatus } from '../models/import-job.model';
+import { LibraryItem } from '../models/library.model';
 import { SiteFilters, StoredModule } from '../models/module.model';
+import { Source } from '../models/source.model';
 
 /**
  * Builds a complete module for tests, with any fields overridden.
@@ -82,3 +84,41 @@ export const PIPELINE_STATUS: PipelineStatus = {
   batch_interval_minutes: 30,
   max_upload_mb: 500,
 };
+
+/**
+ * Builds a library item for tests, with any fields overridden.
+ */
+export function makeLibraryItem(overrides: Partial<LibraryItem> = {}): LibraryItem {
+  return {
+    id: 'abcdefabcdefabcdefabcdef',
+    title: 'Core Rules',
+    kind: 'rulebook',
+    system: 'D&D 5e',
+    page_count: 320,
+    file_name: 'core.pdf',
+    mime_type: 'application/pdf',
+    size_bytes: 25 * 1024 * 1024,
+    locations: [{ source_id: '111111111111111111111111', folder: 'Rules', name: 'core.pdf' }],
+    created_at: '2026-11-28T10:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/**
+ * Builds a library source for tests, with any fields overridden.
+ */
+export function makeSource(overrides: Partial<Source> = {}): Source {
+  return {
+    id: '111111111111111111111111',
+    type: 'drive',
+    name: 'My Drive',
+    enabled: true,
+    settings: { folder: 'https://drive.google.com/drive/folders/abcdefghijkl' },
+    last_sync_at: '2026-11-28T10:00:00.000Z',
+    last_sync_status: 'ok',
+    last_sync_summary: { seen: 10, unchanged: 7, added: 2, linked: 1, updated: 0, missing: 0, skipped: 0, errors: 0 },
+    created_at: '2026-11-28T09:00:00.000Z',
+    updated_at: '2026-11-28T09:00:00.000Z',
+    ...overrides,
+  };
+}

@@ -1,0 +1,37 @@
+<div class="max-w-4xl mx-auto px-6 lg:px-8 py-10 space-y-8">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)]">Sources</h1>
+      <p class="text-sm text-[var(--color-ink-muted)]">
+        Folders the library is read from{{ info() ? ', synced every ' + info()!.poll_minutes + ' minutes' : '' }}. Files are only ever read.
+      </p>
+    </div>
+    @if (editing() === null) {
+      <button type="button" class="btn-primary" (click)="onAdd()">Add a source</button>
+    }
+  </div>
+
+  <div aria-live="polite">
+    @if (message(); as m) {
+      <p [attr.data-kind]="m.kind" class="text-sm rounded-lg px-4 py-2 border data-[kind=ok]:border-emerald-300 data-[kind=ok]:bg-emerald-50 data-[kind=ok]:text-emerald-900 data-[kind=error]:border-red-300 data-[kind=error]:bg-red-50 data-[kind=error]:text-red-800">{{ m.text }}</p>
+    }
+  </div>
+
+  @if (editing(); as e) {
+    <app-source-form [source]="e === 'new' ? null : e" [info]="info()" [busy]="saving()" (save)="onSave($event)" (cancelled)="editing.set(null)" />
+  }
+
+  <section aria-labelledby="sources-heading" class="space-y-4">
+    <h2 id="sources-heading" class="sr-only">Your sources</h2>
+    <app-source-list
+      [sources]="sources()"
+      [tests]="tests()"
+      [busyIds]="busyIds()"
+      (test)="onTest($event)"
+      (sync)="onSync($event)"
+      (edit)="onEdit($event)"
+      (remove)="onRemove($event)"
+      (acceptFingerprint)="onAcceptFingerprint($event)"
+    />
+  </section>
+</div>

@@ -19,5 +19,6 @@ export class AdminNavComponent {
     { path: '/admin/modules', label: 'Modules', exact: false },
     { path: '/admin/jobs', label: 'PDF import', exact: false },
     { path: '/admin/import', label: 'JSON import', exact: false },
+    { path: '/admin/sources', label: 'Sources', exact: false },
   ];
 }

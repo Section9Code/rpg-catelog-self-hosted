@@ -1,0 +1,35 @@
+<a
+  [routerLink]="link()"
+  class="block h-full group bg-[var(--color-card)] border border-[var(--color-border)] rounded-xl overflow-hidden
+         hover:bg-[var(--color-card-hover)] hover:shadow-xl hover:shadow-black/5 transition-all duration-300 ease-out"
+>
+  <div class="relative aspect-[3/2] overflow-hidden bg-[var(--color-parchment-dark)]">
+    <img
+      [ngSrc]="cover()"
+      fill
+      [priority]="priority()"
+      sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+      alt=""
+      (error)="onCoverError()"
+      class="object-cover"
+    />
+  </div>
+  <div class="p-4">
+    <div class="flex flex-wrap items-center gap-2 mb-2">
+      <span
+        [attr.data-kind]="item().kind"
+        class="text-[11px] font-semibold uppercase tracking-widest px-2 py-0.5 rounded-md bg-[var(--color-parchment-dark)] text-[var(--color-ink-light)] data-[kind=adventure_module]:bg-[var(--color-wine)]/8 data-[kind=adventure_module]:text-[var(--color-wine)]"
+      >{{ kindLabel() }}</span>
+      @if (item().system) {
+        <span class="text-xs text-[var(--color-ink-muted)]">{{ item().system }}</span>
+      }
+    </div>
+    <h3 class="font-serif text-lg leading-snug font-semibold text-[var(--color-ink)] group-hover:text-[var(--color-wine)] break-words">{{ item().title }}</h3>
+    @if (folder()) {
+      <p class="mt-1 text-xs text-[var(--color-ink-muted)] break-all"><span class="sr-only">Folder: </span>{{ folder() }}</p>
+    }
+    @if (item().possible_duplicate_of) {
+      <p class="mt-2 text-xs font-medium text-amber-900">Possible duplicate</p>
+    }
+  </div>
+</a>

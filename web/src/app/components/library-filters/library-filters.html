@@ -1,0 +1,45 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" role="search" aria-label="Library filters" class="panel grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="sm:col-span-2">
+    <label for="lib-search" class="field-label">Search</label>
+    <input id="lib-search" type="search" class="field-input" formControlName="search" placeholder="Title" />
+  </div>
+  <div>
+    <label for="lib-kind" class="field-label">Kind</label>
+    <select id="lib-kind" class="field-input" formControlName="kind">
+      <option value="">All kinds</option>
+      @for (k of kinds; track k.value) {
+        <option [value]="k.value">{{ k.label }}</option>
+      }
+    </select>
+  </div>
+  <div>
+    <label for="lib-system" class="field-label">System</label>
+    <select id="lib-system" class="field-input" formControlName="system">
+      <option value="">All systems</option>
+      @for (s of facets().systems; track s) {
+        <option [value]="s">{{ s }}</option>
+      }
+    </select>
+  </div>
+  @if (folders().length > 0) {
+    <div class="sm:col-span-2">
+      <label for="lib-folder" class="field-label">Folder</label>
+      <select id="lib-folder" class="field-input" formControlName="folder">
+        <option value="">All folders</option>
+        @for (f of folders(); track f.value) {
+          <option [value]="f.value">{{ f.label }}</option>
+        }
+      </select>
+    </div>
+  }
+  @if (admin()) {
+    <div class="flex flex-col justify-end gap-2 text-sm text-[var(--color-ink-light)]">
+      <label class="inline-flex items-center gap-2"><input type="checkbox" formControlName="text" /> Search the books' text</label>
+      <label class="inline-flex items-center gap-2"><input type="checkbox" formControlName="duplicates" /> Possible duplicates only</label>
+    </div>
+  }
+  <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
+    <button type="submit" class="btn-primary">Search</button>
+    <button type="button" class="btn-secondary" (click)="onReset()">Reset</button>
+  </div>
+</form>

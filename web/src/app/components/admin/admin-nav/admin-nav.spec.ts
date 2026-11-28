@@ -8,7 +8,7 @@ describe('AdminNavComponent', () => {
     const fixture = TestBed.createComponent(AdminNavComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect([...el.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/admin', '/admin/modules', '/admin/jobs', '/admin/import']);
+    expect([...el.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/admin', '/admin/modules', '/admin/jobs', '/admin/import', '/admin/sources']);
     let out = 0;
     fixture.componentInstance.logout.subscribe(() => out++);
     el.querySelector('button')?.click();

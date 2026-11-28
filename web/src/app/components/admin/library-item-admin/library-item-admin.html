@@ -1,0 +1,66 @@
+<div class="space-y-6">
+  @if (item().duplicate_of; as twin) {
+    <section class="panel border-amber-300 bg-amber-50 space-y-3" aria-labelledby="dupe-heading">
+      <h2 id="dupe-heading" class="font-serif text-lg font-semibold text-amber-950">Possible duplicate</h2>
+      <p class="text-sm text-amber-950">
+        This looks like the same book as
+        <a [routerLink]="['/library', twin.id]" class="font-semibold underline">{{ twin.title }}</a>
+        ({{ twin.file_name }}, {{ twin.page_count }} pages). It is held until you choose.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn-primary" [disabled]="busy()" (click)="merge.emit(twin.id)">Merge into {{ twin.title }}</button>
+        <button type="button" class="btn-secondary" [disabled]="busy()" (click)="keepBoth.emit()">Keep both</button>
+      </div>
+    </section>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSave()" class="panel space-y-4" aria-labelledby="edit-heading">
+    <h2 id="edit-heading" class="font-serif text-lg font-semibold text-[var(--color-ink)]">Catalog fields</h2>
+    <div>
+      <label for="li-title" class="field-label">Title (required)</label>
+      <input id="li-title" class="field-input" formControlName="title" required
+             [attr.aria-invalid]="form.controls.title.invalid && form.controls.title.touched"
+             aria-describedby="li-title-error" />
+      @if (form.controls.title.invalid && form.controls.title.touched) {
+        <p id="li-title-error" class="mt-1 text-xs text-red-800">Enter a title.</p>
+      }
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="li-kind" class="field-label">Kind</label>
+        <select id="li-kind" class="field-input" formControlName="kind" aria-describedby="li-kind-help">
+          @for (k of kinds(); track k.value) {
+            <option [value]="k.value">{{ k.label }}</option>
+          }
+        </select>
+        @if (item().module_id) {
+          <p id="li-kind-help" class="mt-1 text-xs text-[var(--color-ink-muted)]">This item is a module. Edit it in the module editor.</p>
+        }
+      </div>
+      <div>
+        <label for="li-system" class="field-label">System</label>
+        <input id="li-system" class="field-input" formControlName="system" />
+      </div>
+      <div>
+        <label for="li-publisher" class="field-label">Publisher</label>
+        <input id="li-publisher" class="field-input" formControlName="publisher" />
+      </div>
+      <div>
+        <label for="li-author" class="field-label">Author</label>
+        <input id="li-author" class="field-input" formControlName="author" />
+      </div>
+    </div>
+    @if (locked()) {
+      <p class="text-xs text-[var(--color-ink-muted)]">Kept as you set them: {{ locked() }}</p>
+    }
+    <div class="flex flex-wrap gap-2">
+      <button type="submit" class="btn-primary" [disabled]="busy()">Save</button>
+      @if (item().module_id) {
+        <a [routerLink]="['/admin/modules', item().module_id]" class="btn-secondary">Edit the module</a>
+      }
+      @if (canTreatAsModule()) {
+        <button type="button" class="btn-secondary" [disabled]="busy()" (click)="treatAsModule.emit()">Treat as module</button>
+      }
+    </div>
+  </form>
+</div>

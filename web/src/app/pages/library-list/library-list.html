@@ -1,0 +1,37 @@
+<div class="max-w-6xl mx-auto px-6 lg:px-8 py-10">
+  <div class="mb-8">
+    <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)] mb-1">Library</h1>
+    <p class="text-sm text-[var(--color-ink-muted)]">Every book, map and file in the collection</p>
+  </div>
+
+  <app-library-filters [facets]="facets()" [current]="query()" [admin]="isAdmin()" (changed)="onFilter($event)" />
+
+  @let s = state();
+  <div aria-live="polite">
+    @switch (s.status) {
+      @case ('loading') {
+        <p class="text-sm text-[var(--color-ink-muted)] mt-5 mb-6">Loading the library...</p>
+      }
+      @case ('error') {
+        <p class="text-sm text-red-800 mt-5 mb-6">The library could not be loaded. Try again in a moment.</p>
+      }
+      @case ('done') {
+        <p class="text-sm text-[var(--color-ink-muted)] mt-5 mb-6">{{ s.result.total }} item{{ s.result.total === 1 ? '' : 's' }} found</p>
+      }
+    }
+  </div>
+
+  @if (s.status === 'done') {
+    <h2 class="sr-only">Results</h2>
+    @if (s.result.items.length > 0) {
+      <ul class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        @for (item of s.result.items; track item.id; let i = $index) {
+          <li><app-library-card [item]="item" [priority]="i < 4" /></li>
+        }
+      </ul>
+      <app-pager [page]="page()" [pageSize]="pageSize" [total]="s.result.total" (pageChange)="onPage($event)" />
+    } @else {
+      <p class="text-center py-24 font-serif text-xl text-[var(--color-ink-muted)]">Nothing matches these filters</p>
+    }
+  }
+</div>

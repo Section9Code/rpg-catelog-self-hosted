@@ -18,6 +18,7 @@ describe('HeaderComponent', () => {
     const el = render(false);
     expect(el.querySelector('a[href="/"]')).toBeTruthy();
     expect(el.querySelector('a[href="/modules"]')?.textContent).toContain('Browse');
+    expect(el.querySelector('a[href="/library"]')?.textContent).toContain('Library');
   });
 
   it('shows Log in to visitors and Admin to admins', () => {

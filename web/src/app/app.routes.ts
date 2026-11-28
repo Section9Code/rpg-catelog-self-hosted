@@ -17,6 +17,16 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/module-detail/module-detail').then((m) => m.ModuleDetailPage),
   },
   {
+    path: 'library',
+    title: 'Library | RPG Catalog',
+    loadComponent: () => import('./pages/library-list/library-list').then((m) => m.LibraryListPage),
+  },
+  {
+    path: 'library/:id',
+    title: 'Library item | RPG Catalog',
+    loadComponent: () => import('./pages/library-item/library-item').then((m) => m.LibraryItemPage),
+  },
+  {
     path: 'admin/login',
     title: 'Log in | RPG Catalog',
     loadComponent: () => import('./pages/admin/login/login').then((m) => m.LoginPage),
@@ -50,6 +60,11 @@ export const routes: Routes = [
         path: 'jobs/:id',
         title: 'Import job | RPG Catalog admin',
         loadComponent: () => import('./pages/admin/job-detail/job-detail').then((m) => m.JobDetailPage),
+      },
+      {
+        path: 'sources',
+        title: 'Sources | RPG Catalog admin',
+        loadComponent: () => import('./pages/admin/sources/sources').then((m) => m.SourcesPage),
       },
       {
         path: 'import',

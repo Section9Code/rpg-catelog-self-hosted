@@ -1,0 +1,92 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="panel space-y-4" aria-labelledby="source-form-heading">
+  <h2 id="source-form-heading" class="font-serif text-lg font-semibold text-[var(--color-ink)]">{{ editing() ? 'Change source' : 'Add a source' }}</h2>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="sf-type" class="field-label">Type</label>
+      <select id="sf-type" class="field-input" formControlName="type">
+        @for (t of types; track t.value) {
+          <option [value]="t.value">{{ t.label }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label for="sf-name" class="field-label">Name (required)</label>
+      <input id="sf-name" class="field-input" formControlName="name" required
+             [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched" aria-describedby="sf-name-error" />
+      @if (form.controls.name.invalid && form.controls.name.touched) {
+        <p id="sf-name-error" class="mt-1 text-xs text-red-800">Enter a name of up to 100 characters.</p>
+      }
+    </div>
+  </div>
+
+  @switch (type()) {
+    @case ('drive') {
+      <div>
+        <label for="sf-folder" class="field-label">Drive folder link or id (required)</label>
+        <input id="sf-folder" class="field-input" formControlName="folder" aria-describedby="sf-folder-help sf-folder-error"
+               [attr.aria-invalid]="isMissing('folder')" />
+        @if (isMissing('folder')) {
+          <p id="sf-folder-error" class="mt-1 text-xs text-red-800">Paste the folder's link.</p>
+        }
+        <p id="sf-folder-help" class="mt-1 text-xs text-[var(--color-ink-muted)]">
+          @if (info()?.service_account_email; as email) {
+            Share the folder in Drive with <strong class="break-all">{{ email }}</strong> as Viewer.
+          } @else {
+            No service account key found. Save it as secrets/google-sa.json and restart the API.
+          }
+        </p>
+      </div>
+    }
+    @case ('sftp') {
+      <div class="grid gap-4 sm:grid-cols-[1fr_7rem]">
+        <div>
+          <label for="sf-host" class="field-label">Host (required)</label>
+          <input id="sf-host" class="field-input" formControlName="host" [attr.aria-invalid]="isMissing('host')" aria-describedby="sf-host-error" />
+          @if (isMissing('host')) {
+            <p id="sf-host-error" class="mt-1 text-xs text-red-800">Enter the server's host name or IP address.</p>
+          }
+        </div>
+        <div>
+          <label for="sf-port" class="field-label">Port</label>
+          <input id="sf-port" type="number" min="1" max="65535" class="field-input" formControlName="port" />
+        </div>
+        <div>
+          <label for="sf-username" class="field-label">Username (required)</label>
+          <input id="sf-username" class="field-input" formControlName="username" [attr.aria-invalid]="isMissing('username')" aria-describedby="sf-username-error" />
+          @if (isMissing('username')) {
+            <p id="sf-username-error" class="mt-1 text-xs text-red-800">Enter the user the key belongs to.</p>
+          }
+        </div>
+        <div class="sm:col-span-2">
+          <label for="sf-path" class="field-label">Folder on the server</label>
+          <input id="sf-path" class="field-input" formControlName="path" placeholder="/" />
+        </div>
+        <div class="sm:col-span-2">
+          <label for="sf-fp" class="field-label">Host key fingerprint</label>
+          <input id="sf-fp" class="field-input font-mono" formControlName="host_fingerprint" placeholder="SHA256:..." aria-describedby="sf-fp-help" />
+          <p id="sf-fp-help" class="mt-1 text-xs text-[var(--color-ink-muted)]">
+            Leave it empty and use Test connection to see it. Syncs refuse to run without it.
+            {{ info()?.sftp_key_present ? 'The private key is in place.' : 'No private key found: save it as secrets/sftp_key.' }}
+          </p>
+        </div>
+      </div>
+    }
+    @case ('local') {
+      <div>
+        <label for="sf-path" class="field-label">Folder (required)</label>
+        <input id="sf-path" class="field-input" formControlName="path" aria-describedby="sf-local-help sf-path-error" [attr.aria-invalid]="isMissing('path')" />
+        @if (isMissing('path')) {
+          <p id="sf-path-error" class="mt-1 text-xs text-red-800">Enter the folder.</p>
+        }
+        <p id="sf-local-help" class="mt-1 text-xs text-[var(--color-ink-muted)]">A folder inside {{ info()?.local_root ?? '/library-local' }}, which is LOCAL_LIBRARY_DIR on this machine.</p>
+      </div>
+    }
+  }
+
+  <label class="inline-flex items-center gap-2 text-sm text-[var(--color-ink-light)]"><input type="checkbox" formControlName="enabled" /> Sync this source on the schedule</label>
+
+  <div class="flex gap-2">
+    <button type="submit" class="btn-primary" [disabled]="busy()">{{ editing() ? 'Save' : 'Add source' }}</button>
+    <button type="button" class="btn-secondary" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

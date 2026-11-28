@@ -1,0 +1,73 @@
+@if (sources().length === 0) {
+  <p class="panel text-sm text-[var(--color-ink-muted)] text-center">No sources yet. Add a Drive folder, an SFTP server or a local folder.</p>
+} @else {
+  <ul class="space-y-4">
+    @for (source of sources(); track source.id) {
+      <li class="panel space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="font-serif text-lg font-semibold text-[var(--color-ink)]">
+              {{ source.name }}
+              @if (!source.enabled) {
+                <span class="ml-2 align-middle text-xs font-sans font-semibold text-[var(--color-ink-muted)]">Off</span>
+              }
+            </h3>
+            <p class="text-xs text-[var(--color-ink-muted)]">{{ typeLabels[source.type] }}</p>
+            <p class="text-sm text-[var(--color-ink-light)] break-all">{{ where(source) }}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn-secondary btn-small" [disabled]="busyIds().has(source.id)" (click)="test.emit(source.id)">Test connection<span class="sr-only"> for {{ source.name }}</span></button>
+            <button type="button" class="btn-secondary btn-small" [disabled]="busyIds().has(source.id) || source.syncing" (click)="sync.emit(source.id)">Sync now<span class="sr-only"> {{ source.name }}</span></button>
+            <button type="button" class="btn-secondary btn-small" (click)="edit.emit(source)">Change<span class="sr-only"> {{ source.name }}</span></button>
+            <button type="button" class="btn-danger btn-small" [disabled]="source.syncing" (click)="remove.emit(source)">Delete<span class="sr-only"> {{ source.name }}</span></button>
+          </div>
+        </div>
+
+        <p class="text-sm">
+          @if (source.syncing) {
+            <span class="font-medium text-amber-900">Syncing now...</span>
+          } @else if (source.last_sync_at) {
+            <span [attr.data-status]="source.last_sync_status" class="font-medium data-[status=ok]:text-emerald-900 data-[status=failed]:text-red-800">
+              {{ source.last_sync_status === 'ok' ? 'Synced' : 'Sync failed' }}
+            </span>
+            <span class="text-[var(--color-ink-muted)]"> {{ source.last_sync_at | date: 'd MMM, HH:mm' }}</span>
+            @if (summary(source.last_sync_summary); as text) {
+              <span class="text-[var(--color-ink-light)]">: {{ text }}</span>
+            }
+          } @else {
+            <span class="text-[var(--color-ink-muted)]">Not synced yet</span>
+          }
+        </p>
+        @if (source.last_error && source.last_sync_status === 'failed') {
+          <p class="text-xs text-red-800 break-words">{{ source.last_error }}</p>
+        }
+
+        @if (tests()[source.id]; as t) {
+          <div [attr.data-ok]="t.ok" class="rounded-lg border px-4 py-3 text-sm data-[ok=true]:border-emerald-300 data-[ok=true]:bg-emerald-50 data-[ok=false]:border-red-300 data-[ok=false]:bg-red-50" role="status">
+            @if (t.ok) {
+              <p class="font-medium text-emerald-900">Connected. {{ t.file_count }} file{{ t.file_count === 1 ? '' : 's' }} found.</p>
+              @if (t.sample?.length) {
+                <ul class="mt-1 list-disc pl-5 text-xs text-emerald-950">
+                  @for (f of t.sample; track f) {
+                    <li class="break-all">{{ f }}</li>
+                  }
+                </ul>
+              }
+            } @else {
+              <p class="font-medium text-red-800 break-words">{{ t.error }}</p>
+            }
+            @if (t.fingerprint) {
+              <p class="mt-2 text-xs text-[var(--color-ink)]">Host key: <code class="font-mono break-all">{{ t.fingerprint }}</code></p>
+              @if (t.fingerprint_matches) {
+                <p class="text-xs text-emerald-900">It matches the saved fingerprint.</p>
+              } @else {
+                <p class="text-xs text-[var(--color-ink-light)]">Check it against the server (ssh-keyscan host | ssh-keygen -lf -) before you save it.</p>
+                <button type="button" class="btn-secondary btn-small mt-2" (click)="acceptFingerprint.emit({ id: source.id, fingerprint: t.fingerprint })">Save this fingerprint</button>
+              }
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}

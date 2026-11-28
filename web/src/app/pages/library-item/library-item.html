@@ -1,0 +1,33 @@
+@let s = state();
+<div class="max-w-5xl mx-auto px-6 lg:px-8 py-10">
+  <p class="mb-6">
+    <a routerLink="/library" class="text-sm font-medium text-[var(--color-wine)] hover:text-[var(--color-wine-light)]"><span aria-hidden="true">&larr;</span> Back to the library</a>
+  </p>
+  @switch (s.status) {
+    @case ('done') {
+      <div aria-live="polite">
+        @if (message(); as m) {
+          <p [attr.data-kind]="m.kind" class="mb-6 text-sm rounded-lg px-4 py-2 border data-[kind=ok]:border-emerald-300 data-[kind=ok]:bg-emerald-50 data-[kind=ok]:text-emerald-900 data-[kind=error]:border-red-300 data-[kind=error]:bg-red-50 data-[kind=error]:text-red-800">{{ m.text }}</p>
+        }
+      </div>
+      <app-library-item-view [item]="s.item" [sources]="sources()" />
+      @if (isAdmin()) {
+        <app-library-item-admin
+          class="mt-10"
+          [item]="s.item"
+          [busy]="busy()"
+          (save)="onSave($event)"
+          (treatAsModule)="onTreatAsModule()"
+          (merge)="onMerge($event)"
+          (keepBoth)="onKeepBoth()"
+        />
+      }
+    }
+    @case ('loading') {
+      <p class="py-24 text-center text-sm text-[var(--color-ink-muted)]" role="status">Loading...</p>
+    }
+    @case ('missing') {
+      <h1 class="py-24 text-center font-serif text-2xl text-[var(--color-ink-muted)]">Item not found</h1>
+    }
+  }
+</div>
