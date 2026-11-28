@@ -1,0 +1,71 @@
+@use "tailwindcss";
+
+@theme {
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+
+  --color-parchment: #f5f0e8;
+  --color-parchment-dark: #ebe4d6;
+  --color-ink: #2a2520;
+  --color-ink-light: #5c5347;
+  --color-ink-muted: #6b6156; /* darkened from #8a7e72 to pass WCAG AA on parchment */
+  --color-wine: #7a2e3a;
+  --color-wine-light: #9b3d4d;
+  --color-wine-dark: #5c1f2b;
+  --color-gold: #b8942e;
+  --color-gold-light: #d4ad3a;
+  --color-border: #d9d0c2;
+  --color-border-light: #e8e1d5;
+  --color-card: #faf7f2;
+  --color-card-hover: #ffffff;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-parchment);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-parchment);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ink-muted);
+}
+
+/* Selection */
+::selection {
+  background-color: var(--color-wine);
+  color: white;
+}
+
+/* Visible keyboard focus everywhere, for WCAG 2.4.7 */
+:focus-visible {
+  outline: 2px solid var(--color-wine);
+  outline-offset: 2px;
+}
+
+/* Skip link: hidden until focused */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 100;
+  padding: 0.5rem 1rem;
+  background: var(--color-wine);
+  color: white;
+  border-radius: 0.375rem;
+}
+.skip-link:focus {
+  top: 1rem;
+}

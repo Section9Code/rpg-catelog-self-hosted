@@ -1,0 +1,17 @@
+<app-hero
+  subtitle="Your RPG library"
+  heading="Every adventure,<br />deeply explored"
+  description="Your modules broken down into characters, locations, rumours and hooks &mdash; ready to use at your table."
+  ctaLabel="Browse the library"
+  ctaRoute="/modules"
+/>
+
+<app-stats-strip [summary]="summary()" />
+
+@if (recent(); as modules) {
+  <app-module-grid heading="Recently added" subtitle="The latest modules in the library" [modules]="modules" viewAllRoute="/modules" />
+} @else {
+  <section class="max-w-6xl mx-auto px-6 lg:px-8 py-16 text-center">
+    <p class="text-sm text-[var(--color-ink-muted)]" role="status">Loading modules...</p>
+  </section>
+}

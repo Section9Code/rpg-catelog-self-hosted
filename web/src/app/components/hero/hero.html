@@ -1,0 +1,32 @@
+<section class="relative py-24 lg:py-36 overflow-hidden">
+  <!-- Subtle decorative background -->
+  <div class="absolute inset-0 opacity-[0.03]" aria-hidden="true"
+       style="background-image: radial-gradient(circle at 1px 1px, var(--color-ink) 1px, transparent 0); background-size: 32px 32px;">
+  </div>
+
+  <div class="relative max-w-3xl mx-auto text-center px-6">
+    <p class="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--color-wine)] mb-6">
+      {{ subtitle() }}
+    </p>
+    <h1 class="font-serif text-5xl sm:text-6xl lg:text-7xl text-[var(--color-ink)] leading-[1.1] mb-6 font-semibold"
+        [innerHTML]="heading()">
+    </h1>
+    <p class="text-lg text-[var(--color-ink-light)] max-w-xl mx-auto mb-10 leading-relaxed"
+       [innerHTML]="description()">
+    </p>
+    @if (ctaLabel() && ctaRoute()) {
+      <div class="flex items-center justify-center gap-4">
+        <a
+          [routerLink]="ctaRoute()!"
+          class="inline-flex items-center gap-2 px-7 py-3 bg-[var(--color-wine)] hover:bg-[var(--color-wine-light)]
+                 text-white rounded-lg font-medium tracking-wide transition-colors duration-200 shadow-sm"
+        >
+          {{ ctaLabel() }}
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+      </div>
+    }
+  </div>
+</section>

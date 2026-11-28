@@ -29,10 +29,16 @@ services:
       - catalog-files:/data
       # Put CLI output folders in ./import, then: docker compose exec api npm run import -- /import
       - ./import:/import:ro
-    # Published for now so the API can be tried directly. Once the web container
-    # lands, nginx proxies /api and /files and this port goes away.
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    # The only published port. nginx serves the app and proxies /api and /files to the API.
     ports:
-      - "${API_PORT:-3000}:3000"
+      - "${WEB_PORT:-8080}:80"
 
 volumes:
   mongo-data:

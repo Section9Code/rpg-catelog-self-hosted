@@ -1,0 +1,24 @@
+@if (summary(); as s) {
+  <section aria-label="Catalog totals" class="border-y border-[var(--color-border)] bg-[var(--color-card)]">
+    <div class="max-w-6xl mx-auto px-6 lg:px-8 py-8">
+      <dl class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <div class="flex flex-col-reverse">
+          <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)] mt-1">Modules</dt>
+          <dd class="font-serif text-3xl font-semibold text-[var(--color-ink)]">{{ s.modules }}</dd>
+        </div>
+        <div class="flex flex-col-reverse">
+          <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)] mt-1">Characters</dt>
+          <dd class="font-serif text-3xl font-semibold text-[var(--color-ink)]">{{ s.characters }}</dd>
+        </div>
+        <div class="flex flex-col-reverse">
+          <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)] mt-1">Rumours</dt>
+          <dd class="font-serif text-3xl font-semibold text-[var(--color-ink)]">{{ s.rumours }}</dd>
+        </div>
+        <div class="flex flex-col-reverse">
+          <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)] mt-1">Adventure Hooks</dt>
+          <dd class="font-serif text-3xl font-semibold text-[var(--color-ink)]">{{ s.hooks }}</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+}

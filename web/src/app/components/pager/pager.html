@@ -1,0 +1,21 @@
+@if (pages() > 1) {
+  <nav aria-label="Pages" class="flex items-center justify-center gap-4 mt-10">
+    <button
+      type="button"
+      [disabled]="page() <= 1"
+      (click)="pageChange.emit(page() - 1)"
+      class="px-4 py-2 rounded-lg border border-[var(--color-border)] text-sm font-medium text-[var(--color-ink-light)] hover:text-[var(--color-wine)] disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      Previous
+    </button>
+    <p class="text-sm text-[var(--color-ink-muted)]" aria-live="polite">Page {{ page() }} of {{ pages() }}</p>
+    <button
+      type="button"
+      [disabled]="page() >= pages()"
+      (click)="pageChange.emit(page() + 1)"
+      class="px-4 py-2 rounded-lg border border-[var(--color-border)] text-sm font-medium text-[var(--color-ink-light)] hover:text-[var(--color-wine)] disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      Next
+    </button>
+  </nav>
+}

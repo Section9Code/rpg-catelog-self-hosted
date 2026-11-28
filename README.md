@@ -5,19 +5,21 @@ A catalog of a whole tabletop RPG library that runs on your own machine or NAS w
 This is being built in stages. What is here now:
 
 - **API** (`api/`): Express 5 + TypeScript over MongoDB 7. Public search, detail, filters and summary; admin login, create, edit, publish, delete, cover upload and import of the extraction CLI's JSON.
-- **Docker Compose** with MongoDB and the API.
+- **Web app** (`web/`): Angular 21 with Tailwind, served by nginx. Home page with totals and the newest modules, a filtered and paged module list (filters live in the URL, so searches can be bookmarked), and the full module page with spoiler sections hidden until asked. Passes axe checks for WCAG 2.1 AA.
+- **Docker Compose** with MongoDB, the API and the web app. Only the web container publishes a port; nginx proxies `/api` and `/files` to the API.
 
-Coming next: the Angular web app behind nginx, the PDF import pipeline (Docling, first pass, batch extraction), Google Drive and SFTP sources, the in-app reader and the read-only MCP server.
+Coming next: the admin pages (login, module list, editor, import), the PDF import pipeline (Docling, first pass, batch extraction), Google Drive and SFTP sources, the in-app reader and the read-only MCP server.
 
 ## Run it
 
 ```bash
 cp .env.example .env        # then set ADMIN_PASSWORD and TOKEN_SECRET
 docker compose up -d --build
-curl http://localhost:3000/api/health
 ```
 
-Load the three example modules (only when the catalog is empty). They arrive unpublished:
+Open http://localhost:8080 (set `WEB_PORT` in `.env` to use another port).
+
+Load the three example modules (only when the catalog is empty). They arrive unpublished; until the admin pages land, publish one with the API (see below):
 
 ```bash
 docker compose exec api npm run seed
@@ -62,6 +64,11 @@ cd api
 npm ci
 npm test               # needs the MongoDB above; each test file uses a throwaway database
 ADMIN_PASSWORD=dev npm run dev
+
+cd ../web
+npm ci
+npm start              # http://localhost:4200, proxies /api and /files to the API on port 3000
+npm test
 ```
 
 ## Backups

@@ -1,0 +1,184 @@
+<form class="flex flex-col gap-4" role="search" aria-label="Filter modules" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="flex flex-col sm:flex-row gap-3">
+    <div class="flex-1 flex flex-col gap-1">
+      <label for="filter-search" class="text-xs font-medium text-[var(--color-ink-muted)]">Search</label>
+      <div class="relative">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-ink-muted)] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input
+          id="filter-search"
+          type="search"
+          formControlName="search"
+          placeholder="Name, author, publisher, system or theme"
+          class="w-full bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg pl-10 pr-4 py-2.5 text-sm text-[var(--color-ink)] placeholder-[var(--color-ink-muted)] focus:outline-none focus:border-[var(--color-wine)] focus:ring-2 focus:ring-[var(--color-wine)]/20 transition-all duration-200"
+        />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="filter-system-family" class="text-xs font-medium text-[var(--color-ink-muted)]">System family</label>
+      <select id="filter-system-family" formControlName="systemFamily" (change)="onFamilyChange()" class="bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg px-4 py-2.5 text-sm text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-wine)] focus:ring-2 focus:ring-[var(--color-wine)]/20 transition-all duration-200 cursor-pointer">
+        <option value="">All families</option>
+        @for (family of families(); track family) {
+          <option [value]="family">{{ family }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="filter-system" class="text-xs font-medium text-[var(--color-ink-muted)]">System</label>
+      <select id="filter-system" formControlName="system" class="bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg px-4 py-2.5 text-sm text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-wine)] focus:ring-2 focus:ring-[var(--color-wine)]/20 transition-all duration-200 cursor-pointer">
+        <option value="">All systems</option>
+        @for (system of systems(); track system) {
+          <option [value]="system">{{ system }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="filter-adventure-type" class="text-xs font-medium text-[var(--color-ink-muted)]">Adventure type</label>
+      <select id="filter-adventure-type" formControlName="adventureType" class="bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg px-4 py-2.5 text-sm text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-wine)] focus:ring-2 focus:ring-[var(--color-wine)]/20 transition-all duration-200 cursor-pointer">
+        <option value="">All types</option>
+        @for (type of siteFilters().adventure_type; track type) {
+          <option [value]="type">{{ formatLabel(type) }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-1">
+    <label for="filter-theme-search" class="text-xs font-medium text-[var(--color-ink-muted)]">Themes</label>
+    <div class="relative">
+      <div class="flex flex-wrap gap-1.5 min-h-[42px] bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg px-3 py-2 focus-within:border-[var(--color-wine)] focus-within:ring-2 focus-within:ring-[var(--color-wine)]/20 transition-all duration-200">
+        <ul class="contents" aria-label="Chosen themes">
+          @for (theme of selectedThemes(); track theme) {
+            <li class="inline-flex items-center gap-1 bg-[var(--color-wine)]/10 text-[var(--color-wine)] text-xs font-medium rounded-md px-2 py-1">
+              {{ formatLabel(theme) }}
+              <button
+                type="button"
+                (click)="removeTheme(theme)"
+                [attr.aria-label]="'Remove theme ' + formatLabel(theme)"
+                class="ml-0.5 w-4 h-4 flex items-center justify-center rounded-full hover:bg-[var(--color-wine)]/20 transition-colors"
+              >
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" class="w-2.5 h-2.5" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>
+              </button>
+            </li>
+          }
+        </ul>
+        <input
+          #themeInput
+          id="filter-theme-search"
+          type="text"
+          placeholder="Search themes"
+          autocomplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="theme-listbox"
+          [attr.aria-expanded]="themeListOpen() && themeOptions().length > 0"
+          [attr.aria-activedescendant]="activeThemeId()"
+          (input)="onThemeInput($event)"
+          (focus)="themeListOpen.set(true)"
+          (blur)="themeListOpen.set(false)"
+          (keydown)="onThemeKeydown($event)"
+          class="flex-1 min-w-[120px] bg-transparent text-sm text-[var(--color-ink)] placeholder-[var(--color-ink-muted)] focus:outline-none focus-visible:outline-none py-0.5"
+        />
+      </div>
+      <ul
+        id="theme-listbox"
+        role="listbox"
+        aria-label="Theme suggestions"
+        [class.hidden]="!(themeListOpen() && themeOptions().length > 0)"
+        class="absolute z-20 top-full left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg shadow-lg py-1"
+      >
+        @for (theme of themeOptions(); track theme; let i = $index) {
+          <li
+            role="option"
+            [id]="'theme-option-' + i"
+            [attr.aria-selected]="i === activeThemeIndex()"
+            (mousedown)="$event.preventDefault(); addTheme(theme)"
+            [attr.data-active]="i === activeThemeIndex()"
+            class="px-4 py-2 text-sm text-[var(--color-ink)] cursor-pointer hover:bg-[var(--color-wine)]/10 data-[active=true]:bg-[var(--color-wine)]/10"
+          >
+            {{ formatLabel(theme) }}
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+
+  <div>
+    <button
+      type="button"
+      [attr.aria-expanded]="showAdvanced()"
+      aria-controls="advanced-filters"
+      (click)="toggleAdvanced()"
+      class="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] rounded transition-colors duration-200"
+    >
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4 transition-transform duration-200" [class.rotate-180]="showAdvanced()" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+      Advanced filters
+      @if (advancedActive()) {
+        <span class="w-2 h-2 rounded-full bg-[var(--color-wine)]" aria-hidden="true"></span>
+        <span class="sr-only">(some are set)</span>
+      }
+    </button>
+  </div>
+
+  <div id="advanced-filters" class="flex flex-col sm:flex-row flex-wrap gap-3" [hidden]="!showAdvanced()">
+    <div class="flex flex-col gap-1">
+      <label for="filter-author" class="text-xs font-medium text-[var(--color-ink-muted)]">Author</label>
+      <select id="filter-author" formControlName="author" class="bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg px-4 py-2.5 text-sm text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-wine)] focus:ring-2 focus:ring-[var(--color-wine)]/20 transition-all duration-200 cursor-pointer">
+        <option value="">Any author</option>
+        @for (a of siteFilters().author; track a) {
+          <option [value]="a">{{ a }}</option>
+        }
+      </select>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="filter-publisher" class="text-xs font-medium text-[var(--color-ink-muted)]">Publisher</label>
+      <select id="filter-publisher" formControlName="publisher" class="bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg px-4 py-2.5 text-sm text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-wine)] focus:ring-2 focus:ring-[var(--color-wine)]/20 transition-all duration-200 cursor-pointer">
+        <option value="">Any publisher</option>
+        @for (p of siteFilters().publisher; track p) {
+          <option [value]="p">{{ p }}</option>
+        }
+      </select>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="filter-sessions" class="text-xs font-medium text-[var(--color-ink-muted)]">Estimated sessions</label>
+      <select id="filter-sessions" formControlName="estimatedSessions" class="bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg px-4 py-2.5 text-sm text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-wine)] focus:ring-2 focus:ring-[var(--color-wine)]/20 transition-all duration-200 cursor-pointer">
+        <option value="">Any length</option>
+        @for (s of siteFilters().estimated_sessions; track s) {
+          <option [value]="s">{{ s }}</option>
+        }
+      </select>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="filter-level-min" class="text-xs font-medium text-[var(--color-ink-muted)]">Lowest level</label>
+      <select id="filter-level-min" formControlName="levelMin" class="bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg px-4 py-2.5 text-sm text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-wine)] focus:ring-2 focus:ring-[var(--color-wine)]/20 transition-all duration-200 cursor-pointer">
+        <option value="">Any</option>
+        @for (level of levels(); track level) {
+          <option [value]="level">{{ level }}</option>
+        }
+      </select>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="filter-level-max" class="text-xs font-medium text-[var(--color-ink-muted)]">Highest level</label>
+      <select id="filter-level-max" formControlName="levelMax" class="bg-[var(--color-card)] border border-[var(--color-border)] rounded-lg px-4 py-2.5 text-sm text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-wine)] focus:ring-2 focus:ring-[var(--color-wine)]/20 transition-all duration-200 cursor-pointer">
+        <option value="">Any</option>
+        @for (level of levels(); track level) {
+          <option [value]="level">{{ level }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="flex gap-3">
+    <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 bg-[var(--color-wine)] hover:bg-[var(--color-wine-light)] text-white rounded-lg text-sm font-medium transition-colors duration-200 shadow-sm">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      Search
+    </button>
+    <button type="button" (click)="reset()" class="inline-flex items-center gap-2 px-6 py-2.5 bg-[var(--color-parchment-dark)] border border-[var(--color-border)] hover:bg-[var(--color-border)] text-[var(--color-ink-light)] hover:text-[var(--color-ink)] rounded-lg text-sm font-medium transition-colors duration-200">
+      Reset
+    </button>
+  </div>
+</form>

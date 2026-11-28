@@ -1,0 +1,19 @@
+@let s = state();
+@switch (s.status) {
+  @case ('done') {
+    <app-module-detail-view [mod]="s.mod" [isAdmin]="isAdmin()" />
+  }
+  @case ('loading') {
+    <div class="max-w-4xl mx-auto px-6 py-24 text-center">
+      <p class="text-sm text-[var(--color-ink-muted)]" role="status">Loading module...</p>
+    </div>
+  }
+  @case ('missing') {
+    <div class="max-w-4xl mx-auto px-6 py-24 text-center">
+      <h1 class="font-serif text-2xl text-[var(--color-ink-muted)] mb-4">Module not found</h1>
+      <a routerLink="/modules" class="text-sm font-medium text-[var(--color-wine)] hover:text-[var(--color-wine-light)] transition-colors">
+        <span aria-hidden="true">&larr;</span> Back to the library
+      </a>
+    </div>
+  }
+}

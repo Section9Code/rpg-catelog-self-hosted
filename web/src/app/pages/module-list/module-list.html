@@ -1,0 +1,44 @@
+<div class="max-w-6xl mx-auto px-6 lg:px-8 py-10">
+  <div class="mb-8">
+    <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)] mb-1">Browse modules</h1>
+    <p class="text-sm text-[var(--color-ink-muted)]">Search and filter the full library</p>
+  </div>
+
+  @if (siteFilters(); as sf) {
+    <app-filter-bar [siteFilters]="sf" [currentFilters]="filters()" (filtersChanged)="onFilter($event)" />
+  }
+
+  @let s = state();
+  <div aria-live="polite">
+    @switch (s.status) {
+      @case ('loading') {
+        <p class="text-sm text-[var(--color-ink-muted)] mt-5 mb-6">Loading modules...</p>
+      }
+      @case ('error') {
+        <p class="text-sm text-red-800 mt-5 mb-6">The catalog could not be loaded. Try again in a moment.</p>
+      }
+      @case ('done') {
+        <p class="text-sm text-[var(--color-ink-muted)] mt-5 mb-6">
+          {{ s.result.total }} module{{ s.result.total === 1 ? '' : 's' }} found
+        </p>
+      }
+    }
+  </div>
+
+  @if (s.status === 'done') {
+    <h2 class="sr-only">Results</h2>
+    @if (s.result.items.length > 0) {
+      <ul class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        @for (mod of s.result.items; track mod.id; let i = $index) {
+          <li><app-module-card [mod]="mod" [priority]="i < 3" /></li>
+        }
+      </ul>
+      <app-pager [page]="page()" [pageSize]="pageSize" [total]="s.result.total" (pageChange)="onPage($event)" />
+    } @else {
+      <div class="text-center py-24">
+        <p class="font-serif text-xl text-[var(--color-ink-muted)] mb-2">No modules match your filters</p>
+        <p class="text-sm text-[var(--color-ink-muted)]">Try broadening your search</p>
+      </div>
+    }
+  }
+</div>

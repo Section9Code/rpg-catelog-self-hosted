@@ -1,0 +1,8 @@
+<a href="#main" class="skip-link">Skip to content</a>
+<div class="min-h-screen flex flex-col">
+  <app-header [isAdmin]="isAdmin()" />
+  <main id="main" tabindex="-1" class="flex-1 focus:outline-none">
+    <router-outlet />
+  </main>
+  <app-footer />
+</div>
