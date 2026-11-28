@@ -31,7 +31,10 @@
       <div class="grid grid-cols-1 lg:grid-cols-[1fr_16rem] gap-6 items-start">
         <app-module-form [module]="mod" [saving]="saving()" (save)="onSave($event)" />
         @if (mod) {
-          <app-cover-upload [coverPath]="mod.cover_image_thumb" [busy]="uploading()" (coverSelected)="onCover($event)" />
+          <div class="space-y-6">
+            <app-cover-upload [coverPath]="mod.cover_image_thumb" [busy]="uploading()" (coverSelected)="onCover($event)" />
+            <app-fill-status [module]="mod" [busy]="filling()" (reExtract)="onReExtract()" (unlock)="onUnlock($event)" />
+          </div>
         } @else {
           <p class="panel text-sm text-[var(--color-ink-muted)]">Save the module first, then you can add its cover.</p>
         }

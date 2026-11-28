@@ -1,0 +1,36 @@
+<section class="panel space-y-4" aria-labelledby="pipeline-heading">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h2 id="pipeline-heading" class="font-serif text-xl font-semibold text-[var(--color-ink)]">Pipeline</h2>
+    @if (status().extract_provider !== 'none') {
+      <button type="button" class="btn-primary" [disabled]="sending() || waiting() === 0" (click)="sendNow.emit()">
+        {{ sending() ? 'Sending...' : 'Send queue now' }}
+        @if (waiting() > 0) {
+          <span class="text-xs opacity-90">({{ waiting() }} waiting)</span>
+        }
+      </button>
+    }
+  </div>
+  <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+    <div>
+      <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">Conversion</dt>
+      <dd class="text-[var(--color-ink)]">{{ status().converter === 'docling' ? 'Docling, on this server' : 'mupdf text, on this server' }}</dd>
+    </div>
+    <div>
+      <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">First pass</dt>
+      <dd class="text-[var(--color-ink)]">{{ status().first_pass ? 'Jev on OpenRouter' : 'Off: titles come from the PDF' }}</dd>
+    </div>
+    <div>
+      <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">Full extraction</dt>
+      <dd class="text-[var(--color-ink)]">{{ extraction() }}</dd>
+    </div>
+  </dl>
+  @if (counts().length > 0) {
+    <ul class="flex flex-wrap gap-2" aria-label="Jobs by status">
+      @for (c of counts(); track c.status) {
+        <li class="rounded-full bg-[var(--color-parchment-dark)] px-3 py-1 text-xs text-[var(--color-ink-light)]">
+          {{ c.label }}: <span class="font-semibold text-[var(--color-ink)]">{{ c.n }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>

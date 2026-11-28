@@ -28,6 +28,8 @@ describe('ModuleEditorPage', () => {
       onSave: (i: object) => void;
       onDelete: () => void;
       onCover: (f: File) => void;
+      onReExtract: () => void;
+      onUnlock: (field: string) => void;
     };
     return { fixture, page, navigate, el: fixture.nativeElement as HTMLElement };
   }
@@ -83,5 +85,28 @@ describe('ModuleEditorPage', () => {
   it('says when the module does not exist', () => {
     const { el } = render('nope', { get: () => throwError(() => new Error('404')) });
     expect(el.querySelector('h1')?.textContent).toContain('Module not found');
+  });
+
+  it('queues a re-extraction and shows the record as still filling in', () => {
+    const reExtract = vi.fn(() => of({}));
+    const { fixture, page, el } = render('tomb_of_horrors', {
+      get: () => of(makeModule({ library_item_id: 'item1', fill_status: 'complete' })),
+      reExtract,
+    });
+    expect(el.querySelector('app-fill-status')).toBeTruthy();
+    page.onReExtract();
+    fixture.detectChanges();
+    expect(reExtract).toHaveBeenCalledWith('tomb_of_horrors');
+    expect(el.textContent).toContain('Still filling in');
+    expect(el.textContent).toContain('Queued for extraction');
+  });
+
+  it('unlocks a field and reports errors', () => {
+    const unlock = vi.fn(() => of(makeModule({ edited_fields: [] })));
+    const { fixture, page, el } = render('tomb_of_horrors', { unlock });
+    page.onUnlock('author');
+    fixture.detectChanges();
+    expect(unlock).toHaveBeenCalledWith('tomb_of_horrors', 'author');
+    expect(el.textContent).toContain('Author unlocked');
   });
 });

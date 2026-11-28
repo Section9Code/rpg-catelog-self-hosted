@@ -74,4 +74,14 @@ describe('ModuleService', () => {
     const body = http.expectOne({ method: 'POST', url: '/api/import' }).request.body as FormData;
     expect(body.has('module') && body.has('cover')).toBe(true);
   });
+
+
+  it('queues a re-extraction and unlocks a field', () => {
+    service.reExtract('a b').subscribe();
+    http.expectOne({ method: 'POST', url: '/api/modules/a%20b/re-extract' }).flush({});
+    service.unlock('x', 'author').subscribe();
+    const req = http.expectOne({ method: 'POST', url: '/api/modules/x/unlock' });
+    expect(req.request.body).toEqual({ field: 'author' });
+    req.flush(makeModule());
+  });
 });

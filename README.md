@@ -10,7 +10,9 @@ This is being built in stages. What is here now:
 
 - **Admin area** at `/admin` (log in with `ADMIN_PASSWORD`): dashboard, module list with search and a publish switch per row, the 7 tab editor (details, characters, locations, hooks, rumours, GM notes, raw JSON) with cover upload and delete, and an import page for the CLI's JSON files. Fields you change by hand are recorded, so later automatic extraction leaves them alone. A logged in admin also gets an Edit link on every public module page.
 
-Coming next: the PDF import pipeline (Docling, first pass, batch extraction), Google Drive and SFTP sources, the in-app reader and the read-only MCP server.
+- **PDF import** at `/admin/jobs`: drop PDFs (or DOCX files) and each book is converted to text on your own machine, goes live in the catalog within a minute or two, then fills in fully when the next extraction batch returns. See [PDF import](#pdf-import).
+
+Coming next: Google Drive and SFTP sources, the in-app reader and the read-only MCP server.
 
 ## Run it
 
@@ -35,6 +37,17 @@ docker compose exec api npm run import -- /import
 
 Imported modules start unpublished; existing ones are skipped, never overwritten.
 
+## PDF import
+
+1. **Upload.** Drop files on Admin, PDF import (up to 500 MB each, `MAX_UPLOAD_MB`). Each file is stored once, by its SHA-256, in the private `library/` folder of the `catalog-files` volume. Uploading the same file again does nothing.
+2. **Convert.** The `docling` container turns the book into markdown (with OCR for scanned pages). Nothing leaves your machine. Page 1 becomes the cover. With `CONVERTER=mupdf` the API reads the PDF's text itself instead: lighter, but no OCR and no headings, so you can run without the several GB Docling image (`docker compose up -d --scale docling=0`).
+3. **Quick first pass.** With `OPENROUTER_API_KEY` set, the first 30 KB of text goes to Jev (`typesafe/jev-1.14`, Decisions API) and an Extractions model on OpenRouter. They fill the title, author, publisher, system, type, sessions, levels and themes, and decide what kind of book it is. An adventure module goes live straight away, marked "still filling in". A rulebook, supplement or other kind is cataloged and never sent to the LLM. Without the key, the record goes live under the PDF's title.
+4. **Full extraction in a batch.** Every `BATCH_INTERVAL_MINUTES` (or "Send queue now"), waiting modules go to the Claude API Message Batches (`ANTHROPIC_API_KEY`, model `claude-opus-5-5`, about half price) or the OpenRouter Batch API (`EXTRACT_PROVIDER=openrouter`). The result replaces the first pass values with no review step. **Fields you edited by hand keep your value**; the editor's "Automatic filling" panel shows where each value came from and lets you unlock a field or re-run the extraction.
+
+Each job records its usage and cost. Failed jobs show the reason and a Retry button; "Extract now" sends one book at full price without waiting for the batch.
+
+Keys go in `.env` (or in files named by `ANTHROPIC_API_KEY_FILE` / `OPENROUTER_API_KEY_FILE`), never in the repo. All settings are listed in `.env.example`.
+
 ## API
 
 All routes are under `/api` and return JSON. Admin routes need `Authorization: Bearer <token>` from `POST /api/auth/login`.
@@ -54,7 +67,17 @@ All routes are under `/api` and return JSON. Admin routes need `Authorization: B
 | `POST /api/import` | admin | Multipart `module` (CLI JSON) plus optional `cover`; saved unpublished |
 | `GET /api/filters` | public | Filter values in use across published modules |
 | `GET /api/summary` | public | Totals of modules, characters, hooks and rumours |
-| `GET /files/*` | public | Stored images |
+| `POST /api/modules/:id/re-extract` | admin | Queue the module's book for extraction again |
+| `POST /api/modules/:id/unlock` | admin | `{ field }` lets the next extraction fill a hand edited field |
+| `POST /api/import/pdf` | admin | Multipart `files` (PDF or DOCX, up to 50 per request); queues each new file |
+| `GET /api/import/status` | admin | Converter, first pass and extraction settings, and job counts |
+| `GET /api/import/jobs` | admin | Jobs newest first, with status, usage and cost; `status` filters |
+| `GET /api/import/jobs/:id` | admin | One job, its library item and the first 20,000 characters of its text |
+| `GET /api/import/jobs/:id/markdown` | admin | The full text as a `.md` download |
+| `POST /api/import/jobs/:id/retry` | admin | Send a failed job through again from the step it failed in |
+| `POST /api/import/jobs/:id/extract-now` | admin | Extract one book now at full price |
+| `POST /api/import/batches/send` | admin | Send the waiting queue as a batch now |
+| `GET /files/images/*` | public | Cover images. Library files are never served here |
 
 Errors are `{ "error": "..." }`; validation messages name the failing field, for example `"characters[1].role" must be a string`.
 

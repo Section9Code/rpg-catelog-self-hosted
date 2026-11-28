@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CoverUploadComponent } from '../../../components/admin/cover-upload/cover-upload';
+import { FIELD_NAMES, FillStatusComponent } from '../../../components/admin/fill-status/fill-status';
 import { ModuleFormComponent } from '../../../components/admin/module-form/module-form';
 import { apiErrorMessage } from '../../../lib/api-error';
 import { StoredModule } from '../../../models/module.model';
@@ -14,7 +15,7 @@ import { ModuleInput, ModuleService } from '../../../services/module.service';
  */
 @Component({
   selector: 'app-module-editor-page',
-  imports: [RouterLink, ModuleFormComponent, CoverUploadComponent],
+  imports: [RouterLink, ModuleFormComponent, CoverUploadComponent, FillStatusComponent],
   templateUrl: './module-editor.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -30,6 +31,8 @@ export class ModuleEditorPage {
   protected readonly status = signal<'loading' | 'ready' | 'missing'>('loading');
   protected readonly saving = signal(false);
   protected readonly uploading = signal(false);
+  /** True while a re-extract or unlock request runs. */
+  protected readonly filling = signal(false);
   /** The last save, delete or upload outcome. */
   protected readonly message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
@@ -95,6 +98,46 @@ export class ModuleEditorPage {
       error: (err: unknown) => {
         this.uploading.set(false);
         this.message.set({ kind: 'error', text: apiErrorMessage(err, 'The cover could not be uploaded.') });
+      },
+    });
+  }
+
+  /**
+   * Queues the module's book for extraction again. The record shows as still filling in until it returns.
+   */
+  protected onReExtract(): void {
+    const mod = this.module();
+    if (!mod) return;
+    this.filling.set(true);
+    this.modules.reExtract(mod.id).subscribe({
+      next: () => {
+        this.filling.set(false);
+        this.module.set({ ...mod, fill_status: 'quick' });
+        this.message.set({ kind: 'ok', text: 'Queued for extraction. Fields you edited keep your values.' });
+      },
+      error: (err: unknown) => {
+        this.filling.set(false);
+        this.message.set({ kind: 'error', text: apiErrorMessage(err, 'The extraction could not be queued.') });
+      },
+    });
+  }
+
+  /**
+   * Lets the next extraction fill a field that was edited by hand.
+   */
+  protected onUnlock(field: string): void {
+    const mod = this.module();
+    if (!mod) return;
+    this.filling.set(true);
+    this.modules.unlock(mod.id, field).subscribe({
+      next: (saved) => {
+        this.filling.set(false);
+        this.module.set(saved);
+        this.message.set({ kind: 'ok', text: `${FIELD_NAMES[field] ?? field} unlocked. The next extraction may change it.` });
+      },
+      error: (err: unknown) => {
+        this.filling.set(false);
+        this.message.set({ kind: 'error', text: apiErrorMessage(err, 'The field could not be unlocked.') });
       },
     });
   }

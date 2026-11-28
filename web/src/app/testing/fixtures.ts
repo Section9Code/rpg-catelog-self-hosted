@@ -1,3 +1,4 @@
+import { ImportJob, PipelineStatus } from '../models/import-job.model';
 import { SiteFilters, StoredModule } from '../models/module.model';
 
 /**
@@ -52,3 +53,32 @@ export function fakeToken(exp: number): string {
   const body = btoa(JSON.stringify({ role: 'admin', exp })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `${body}.signature`;
 }
+
+/**
+ * Builds an import job for tests, with any fields overridden.
+ */
+export function makeJob(overrides: Partial<ImportJob> = {}): ImportJob {
+  return {
+    id: '0123456789abcdef01234567',
+    status: 'quick_filled',
+    file_name: 'tomb.pdf',
+    library_item_id: 'abcdefabcdefabcdefabcdef',
+    module_id: 'tomb_of_horrors',
+    page_count: 48,
+    attempts: 1,
+    created_at: '2026-11-28T10:00:00.000Z',
+    updated_at: '2026-11-28T10:05:00.000Z',
+    ...overrides,
+  };
+}
+
+/** A pipeline status with every feature on, for tests. */
+export const PIPELINE_STATUS: PipelineStatus = {
+  counts: { quick_filled: 2, done: 5, failed: 1 },
+  converter: 'docling',
+  first_pass: true,
+  extract_provider: 'anthropic',
+  extract_model: 'claude-opus-5-5',
+  batch_interval_minutes: 30,
+  max_upload_mb: 500,
+};

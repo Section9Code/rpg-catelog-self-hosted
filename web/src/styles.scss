@@ -85,10 +85,15 @@ body {
   }
   .btn-secondary {
     @apply inline-flex items-center gap-2 px-4 py-2 bg-[var(--color-card)] border border-[var(--color-border)] text-[var(--color-ink-light)]
-      hover:text-[var(--color-ink)] hover:border-[var(--color-ink-muted)] rounded-lg text-sm font-medium transition-colors;
+      hover:text-[var(--color-ink)] hover:border-[var(--color-ink-muted)] rounded-lg text-sm font-medium transition-colors
+      disabled:opacity-60 disabled:cursor-not-allowed;
   }
   .btn-danger {
     @apply inline-flex items-center gap-2 px-4 py-2 bg-[var(--color-card)] border border-red-300 text-red-800 hover:bg-red-50 rounded-lg text-sm font-medium transition-colors;
+  }
+  /* Smaller buttons for table rows. Comes after the button styles so its padding wins. */
+  .btn-small {
+    @apply px-3 py-1 text-xs;
   }
   .panel {
     @apply bg-[var(--color-card)] border border-[var(--color-border)] rounded-xl p-5;

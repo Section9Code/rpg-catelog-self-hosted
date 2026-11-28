@@ -1,0 +1,29 @@
+<div class="max-w-6xl mx-auto px-6 lg:px-8 py-10 space-y-8">
+  <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)]">PDF import</h1>
+
+  <div aria-live="polite">
+    @if (message(); as m) {
+      <p [attr.data-kind]="m.kind" class="text-sm rounded-lg px-4 py-2 border data-[kind=ok]:border-emerald-300 data-[kind=ok]:bg-emerald-50 data-[kind=ok]:text-emerald-900 data-[kind=error]:border-red-300 data-[kind=error]:bg-red-50 data-[kind=error]:text-red-800">{{ m.text }}</p>
+    }
+    @if (loadError(); as e) {
+      <p class="text-sm text-red-800">{{ e }}</p>
+    }
+  </div>
+
+  <app-pdf-drop [busy]="uploading()" [progress]="progress()" [maxMb]="status()?.max_upload_mb ?? 500" [outcome]="outcome()" (upload)="onUpload($event)" />
+
+  @if (status(); as s) {
+    <app-pipeline-status [status]="s" [sending]="sending()" (sendNow)="onSendNow()" />
+  }
+
+  <section class="space-y-4" aria-labelledby="jobs-heading">
+    <h2 id="jobs-heading" class="font-serif text-xl font-semibold text-[var(--color-ink)]">Jobs</h2>
+    <app-job-table
+      [jobs]="jobs()"
+      [busyIds]="busyIds()"
+      [canExtract]="status()?.extract_provider !== 'none'"
+      (retry)="onRetry($event)"
+      (extractNow)="onExtractNow($event)"
+    />
+  </section>
+</div>

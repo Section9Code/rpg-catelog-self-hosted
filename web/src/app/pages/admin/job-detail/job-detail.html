@@ -1,0 +1,95 @@
+<div class="max-w-5xl mx-auto px-6 lg:px-8 py-10 space-y-6">
+  <a routerLink="/admin/jobs" class="text-sm text-[var(--color-ink-muted)] hover:text-[var(--color-wine)]"><span aria-hidden="true">&larr;</span> All import jobs</a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <p class="text-sm text-[var(--color-ink-muted)]" role="status">Loading...</p>
+    }
+    @case ('missing') {
+      <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)]">Import job not found</h1>
+    }
+    @case ('ready') {
+      @if (detail(); as d) {
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <h1 class="font-serif text-3xl font-semibold text-[var(--color-ink)] break-all">{{ d.job.file_name }}</h1>
+          <div class="flex flex-wrap gap-3">
+            @if (d.job.module_id) {
+              <a [routerLink]="['/admin/modules', d.job.module_id]" class="btn-secondary">Edit module</a>
+            }
+            @if (d.job.status === 'failed') {
+              <button type="button" class="btn-primary" [disabled]="busy()" (click)="onRetry()">Retry</button>
+            }
+            @if (canExtractNow()) {
+              <button type="button" class="btn-secondary" [disabled]="busy()" (click)="onExtractNow()">Extract now</button>
+            }
+          </div>
+        </div>
+
+        <div aria-live="polite">
+          @if (message(); as m) {
+            <p [attr.data-kind]="m.kind" class="text-sm rounded-lg px-4 py-2 border data-[kind=ok]:border-emerald-300 data-[kind=ok]:bg-emerald-50 data-[kind=ok]:text-emerald-900 data-[kind=error]:border-red-300 data-[kind=error]:bg-red-50 data-[kind=error]:text-red-800">{{ m.text }}</p>
+          }
+        </div>
+
+        @if (d.job.error) {
+          <p class="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800">{{ d.job.error }}</p>
+        }
+
+        <dl class="panel grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+          <div>
+            <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">Status</dt>
+            <dd class="text-[var(--color-ink)]">{{ statusLabel(d.job.status) }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">Kind</dt>
+            <dd class="text-[var(--color-ink)]">
+              {{ d.item ? kindLabel(d.item.kind) : '-' }}
+              @if (d.item?.kind_uncertain) {
+                <span class="text-xs text-amber-900">(unsure)</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">Cost</dt>
+            <dd class="text-[var(--color-ink)] tabular-nums">{{ cost() }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">File</dt>
+            <dd class="text-[var(--color-ink)]">{{ d.item ? formatBytes(d.item.size_bytes) : '-' }}@if (d.job.page_count) {, {{ d.job.page_count }} pages}</dd>
+          </div>
+          <div>
+            <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">Extraction</dt>
+            <dd class="text-[var(--color-ink)]">
+              @if (d.job.provider) {
+                {{ d.job.provider }}, {{ d.job.model }} ({{ d.job.mode === 'single' ? 'single request' : 'batch' }})
+              } @else {
+                Not sent yet
+              }
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs uppercase tracking-wider text-[var(--color-ink-muted)]">Added</dt>
+            <dd class="text-[var(--color-ink)]">{{ d.job.created_at | date: 'd MMM y, HH:mm' }}</dd>
+          </div>
+        </dl>
+
+        <section class="space-y-3" aria-labelledby="text-heading">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <h2 id="text-heading" class="font-serif text-xl font-semibold text-[var(--color-ink)]">Text</h2>
+            @if (d.markdown_length > 0) {
+              <button type="button" class="btn-secondary" (click)="onDownload()">Download markdown</button>
+            }
+          </div>
+          @if (d.markdown_length > 0) {
+            @if (d.markdown_length > d.markdown_preview.length) {
+              <p class="text-xs text-[var(--color-ink-muted)]">Showing the first {{ d.markdown_preview.length }} of {{ d.markdown_length }} characters.</p>
+            }
+            <pre tabindex="0" aria-label="Book text" class="panel max-h-[32rem] overflow-auto whitespace-pre-wrap text-xs text-[var(--color-ink-light)]">{{ d.markdown_preview }}</pre>
+          } @else {
+            <p class="text-sm text-[var(--color-ink-muted)]">No text yet.</p>
+          }
+        </section>
+      }
+    }
+  }
+</div>

@@ -1,0 +1,36 @@
+<section class="panel space-y-3" aria-labelledby="fill-heading">
+  <h2 id="fill-heading" class="font-serif text-lg font-semibold text-[var(--color-ink)]">Automatic filling</h2>
+  @if (module().fill_status === 'quick') {
+    <p class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      Still filling in. The first pass is live; the full extraction fills the rest when its batch returns.
+    </p>
+  } @else if (module().fill_status === 'complete') {
+    <p class="text-sm text-[var(--color-ink-light)]">Fully extracted. Fields you change are kept if it runs again.</p>
+  }
+
+  @if (rows().length > 0) {
+    <ul class="divide-y divide-[var(--color-border-light)] text-sm" aria-label="Where each field came from">
+      @for (row of rows(); track row.field) {
+        <li class="flex items-center justify-between gap-2 py-1.5">
+          <span class="text-[var(--color-ink)]">{{ row.name }}</span>
+          <span class="flex items-center gap-2">
+            <span [attr.data-source]="row.sourceKey" class="text-xs text-[var(--color-ink-light)] data-[source=manual]:font-semibold data-[source=manual]:text-[var(--color-wine)]">{{ row.source }}</span>
+            @if (row.locked && fromPdf()) {
+              <button type="button" class="text-xs underline text-[var(--color-ink-light)] hover:text-[var(--color-wine)] disabled:opacity-60" [disabled]="busy()" (click)="unlock.emit(row.field)">
+                Unlock<span class="sr-only"> {{ row.name }}</span>
+              </button>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (fromPdf()) {
+    <button type="button" class="btn-secondary w-full justify-center" [disabled]="busy() || module().fill_status === 'quick'" (click)="reExtract.emit()">
+      Re-run extraction
+    </button>
+  } @else {
+    <p class="text-xs text-[var(--color-ink-muted)]">Added by hand or from CLI JSON, so there is no book text to extract from.</p>
+  }
+</section>

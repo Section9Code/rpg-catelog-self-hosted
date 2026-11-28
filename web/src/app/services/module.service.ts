@@ -137,4 +137,18 @@ export class ModuleService {
     if (cover) body.append('cover', cover);
     return this.http.post<StoredModule>('/api/import', body);
   }
+
+  /**
+   * Queues the module's book for full extraction again (admin). Hand edited fields keep their values.
+   */
+  reExtract(id: string): Observable<unknown> {
+    return this.http.post(`/api/modules/${encodeURIComponent(id)}/re-extract`, {});
+  }
+
+  /**
+   * Lets the next extraction fill a field that was edited by hand (admin). The value stays until then.
+   */
+  unlock(id: string, field: string): Observable<StoredModule> {
+    return this.http.post<StoredModule>(`/api/modules/${encodeURIComponent(id)}/unlock`, { field });
+  }
 }

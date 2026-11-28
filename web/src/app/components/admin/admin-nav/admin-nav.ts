@@ -17,6 +17,7 @@ export class AdminNavComponent {
   protected readonly links = [
     { path: '/admin', label: 'Dashboard', exact: true },
     { path: '/admin/modules', label: 'Modules', exact: false },
-    { path: '/admin/import', label: 'Import', exact: false },
+    { path: '/admin/jobs', label: 'PDF import', exact: false },
+    { path: '/admin/import', label: 'JSON import', exact: false },
   ];
 }

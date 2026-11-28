@@ -42,6 +42,16 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/admin/module-editor/module-editor').then((m) => m.ModuleEditorPage),
       },
       {
+        path: 'jobs',
+        title: 'PDF import | RPG Catalog admin',
+        loadComponent: () => import('./pages/admin/jobs/jobs').then((m) => m.JobsPage),
+      },
+      {
+        path: 'jobs/:id',
+        title: 'Import job | RPG Catalog admin',
+        loadComponent: () => import('./pages/admin/job-detail/job-detail').then((m) => m.JobDetailPage),
+      },
+      {
         path: 'import',
         title: 'Import | RPG Catalog admin',
         loadComponent: () => import('./pages/admin/import/import').then((m) => m.ImportPage),

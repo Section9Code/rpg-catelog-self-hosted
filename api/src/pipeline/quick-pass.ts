@@ -337,14 +337,14 @@ function decideKind(
 }
 
 /**
- * Adds up the usage of the two first pass calls.
+ * Adds up the usage of the two first pass calls. cost is left out when no call reported one.
  */
 function sumUsage(answers: QuickAnswers): TokenUsage {
-  const usage: TokenUsage = { input_tokens: 0, output_tokens: 0, cost: 0 };
+  const usage: TokenUsage = { input_tokens: 0, output_tokens: 0 };
   for (const reply of [answers.decisions, answers.extractions]) {
     usage.input_tokens += reply?.usage?.input_tokens ?? 0;
     usage.output_tokens += reply?.usage?.output_tokens ?? 0;
-    usage.cost = (usage.cost ?? 0) + (reply?.usage?.cost ?? 0);
+    if (typeof reply?.usage?.cost === 'number') usage.cost = (usage.cost ?? 0) + reply.usage.cost;
   }
   return usage;
 }

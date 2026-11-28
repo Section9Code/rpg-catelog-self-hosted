@@ -78,6 +78,7 @@ describe('buildQuickRecord', () => {
     expect(fromFile.fields['module_name']).toBe('tomb of the king');
     expect(fromFile.sources['module_name']).toBe('pdf');
     expect(fromFile.kind).toBe('adventure_module');
+    expect(fromFile.usage.cost).toBeUndefined();
   });
 
   it('follows the kind rule: uncertain between 0.4 and the threshold, else the best other kind', () => {
